@@ -6,6 +6,7 @@ import { Layout } from '@/components/app/Layout'
 import { ErrorBoundary } from '@/components/app/ErrorBoundary'
 import { ProjectGuard } from '@/components/app/ProjectGuard'
 import { ProjectLayout } from '@/components/app/ProjectLayout'
+import { getRouterPath } from '@/lib/routeRegistry'
 
 const DashboardPage = lazy(() =>
   import('@/features/dashboard').then((m) => ({ default: m.DashboardPage })),
@@ -114,14 +115,14 @@ export function AppRoutes() {
             }
           />
           <Route
-            path="projects"
+            path={getRouterPath('projects')}
             element={
               <Suspense fallback={<PageLoader />}>
                 <DashboardPage />
               </Suspense>
             }
           />
-          <Route path="projects/:id" element={<ProjectGuard />}>
+          <Route path={getRouterPath('projectIndex')} element={<ProjectGuard />}>
             <Route element={<ProjectLayout />}>
               <Route
                 index
@@ -132,7 +133,7 @@ export function AppRoutes() {
                 }
               />
               <Route
-                path="analytics"
+                path={getRouterPath('projectAnalytics', 'projectIndex')}
                 element={
                   <Suspense fallback={<PageLoader />}>
                     <AnalyticsTab />
@@ -140,7 +141,7 @@ export function AppRoutes() {
                 }
               />
               <Route
-                path="known-issues"
+                path={getRouterPath('projectKnownIssues', 'projectIndex')}
                 element={
                   <Suspense fallback={<PageLoader />}>
                     <KnownIssuesTab />
@@ -148,7 +149,7 @@ export function AppRoutes() {
                 }
               />
               <Route
-                path="defects"
+                path={getRouterPath('projectDefects', 'projectIndex')}
                 element={
                   <Suspense fallback={<PageLoader />}>
                     <ProjectDefectsView />
@@ -156,7 +157,7 @@ export function AppRoutes() {
                 }
               />
               <Route
-                path="timeline"
+                path={getRouterPath('projectTimeline', 'projectIndex')}
                 element={
                   <Suspense fallback={<PageLoader />}>
                     <TimelineTab />
@@ -164,7 +165,7 @@ export function AppRoutes() {
                 }
               />
               <Route
-                path="attachments"
+                path={getRouterPath('projectAttachments', 'projectIndex')}
                 element={
                   <Suspense fallback={<PageLoader />}>
                     <AttachmentsTab />
@@ -173,7 +174,7 @@ export function AppRoutes() {
               />
             </Route>
             <Route
-              path="builds/:buildId/defects"
+              path={getRouterPath('buildDefects', 'projectIndex')}
               element={
                 <Suspense fallback={<PageLoader />}>
                   <BuildDefectsView />
@@ -181,7 +182,7 @@ export function AppRoutes() {
               }
             />
             <Route
-              path="compare"
+              path={getRouterPath('projectCompare', 'projectIndex')}
               element={
                 <Suspense fallback={<PageLoader />}>
                   <ComparePage />
@@ -189,7 +190,7 @@ export function AppRoutes() {
               }
             />
             <Route
-              path="tests"
+              path={getRouterPath('projectTests', 'projectIndex')}
               element={
                 <Suspense fallback={<PageLoader />}>
                   <TestHistoryPage />
@@ -197,7 +198,7 @@ export function AppRoutes() {
               }
             />
             <Route
-              path="reports/:reportId"
+              path={getRouterPath('projectReport', 'projectIndex')}
               element={
                 <Suspense fallback={<PageLoader />}>
                   <ReportViewerPage />
@@ -205,7 +206,7 @@ export function AppRoutes() {
               }
             />
             <Route
-              path="trace/:source"
+              path={getRouterPath('projectTrace', 'projectIndex')}
               element={
                 <Suspense fallback={<PageLoader />}>
                   <TraceViewerPage />
@@ -214,7 +215,7 @@ export function AppRoutes() {
             />
           </Route>
           <Route
-            path="admin"
+            path={getRouterPath('systemMonitor')}
             element={
               <Suspense fallback={<PageLoader />}>
                 <AdminPage />
@@ -222,7 +223,7 @@ export function AppRoutes() {
             }
           />
           <Route
-            path="admin/proposals"
+            path={getRouterPath('pendingProposals')}
             element={
               <Suspense fallback={<PageLoader />}>
                 <PendingProposalsPage />
@@ -230,7 +231,7 @@ export function AppRoutes() {
             }
           />
           <Route
-            path="settings/api-keys"
+            path={getRouterPath('apiKeys')}
             element={
               <Suspense fallback={<PageLoader />}>
                 <APIKeysPage />
@@ -238,7 +239,7 @@ export function AppRoutes() {
             }
           />
           <Route
-            path="settings/webhooks"
+            path={getRouterPath('webhooks')}
             element={
               <Suspense fallback={<PageLoader />}>
                 <WebhooksPage />
@@ -246,7 +247,7 @@ export function AppRoutes() {
             }
           />
           <Route
-            path="settings/users"
+            path={getRouterPath('users')}
             element={
               <Suspense fallback={<PageLoader />}>
                 <UsersPage />
@@ -254,15 +255,18 @@ export function AppRoutes() {
             }
           />
           <Route
-            path="settings/profile"
+            path={getRouterPath('profile')}
             element={
               <Suspense fallback={<PageLoader />}>
                 <ProfilePage />
               </Suspense>
             }
           />
-          <Route path="dashboard" element={<Navigate to="/projects" replace />} />
-          <Route path="*" element={<NotFound />} />
+          <Route
+            path={getRouterPath('dashboardRedirect')}
+            element={<Navigate to="/projects" replace />}
+          />
+          <Route path={getRouterPath('notFound')} element={<NotFound />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
