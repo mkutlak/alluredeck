@@ -28,6 +28,8 @@ export function TopBar() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { setOpen: setSearchOpen } = useSearchCommand()
+  // The key handler takes either modifier; the hint shows the one the platform uses.
+  const searchHint = navigator.platform.startsWith('Mac') ? '⌘K' : 'Ctrl K'
 
   const logoutMutation = useMutation({
     mutationFn: logout,
@@ -47,9 +49,9 @@ export function TopBar() {
       <SidebarTrigger className="-ml-1" />
       <Separator orientation="vertical" className="h-4" />
 
-      {/* Favicon only — no app title text */}
-      <Link to="/">
-        <img src="/favicon.svg" alt="Allure" className="h-5 w-5" />
+      <Link to="/" className="flex items-center gap-2 text-sm font-semibold">
+        <img src="/favicon.svg" alt="" className="h-5 w-5" />
+        AllureDeck
       </Link>
       <div className="flex-1" />
 
@@ -63,7 +65,7 @@ export function TopBar() {
         <Search size={16} />
         <span className="hidden sm:inline">Search...</span>
         <kbd className="bg-muted text-foreground pointer-events-none hidden rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium select-none sm:inline">
-          ⌘K
+          {searchHint}
         </kbd>
       </Button>
 

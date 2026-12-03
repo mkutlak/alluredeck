@@ -53,7 +53,7 @@ function TestHistoryContent({ projectId, historyId, branch }: TestHistoryContent
 
   if (isLoading) {
     return (
-      <div className="space-y-6 p-6">
+      <div className="space-y-6">
         <Skeleton className="h-8 w-64" data-testid="history-skeleton" />
         <Skeleton className="h-4 w-32" data-testid="history-skeleton" />
         <Skeleton className="h-64" data-testid="history-skeleton" />
@@ -75,7 +75,7 @@ function TestHistoryContent({ projectId, historyId, branch }: TestHistoryContent
   const history = data?.history ?? []
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-start gap-3">
         <div className="flex-1 space-y-1">

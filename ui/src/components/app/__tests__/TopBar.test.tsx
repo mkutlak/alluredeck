@@ -27,6 +27,24 @@ function renderTopBar({ role }: { role: Role }) {
 }
 
 describe('TopBar', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('names the product in the top bar', () => {
+    renderTopBar({ role: 'viewer' })
+    expect(screen.getByRole('link', { name: 'AllureDeck' })).toHaveAttribute('href', '/')
+  })
+
+  it.each([
+    ['MacIntel', '⌘K'],
+    ['Linux x86_64', 'Ctrl K'],
+  ])('shows the search shortcut for %s', (platform, hint) => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform)
+    renderTopBar({ role: 'viewer' })
+    expect(screen.getByRole('button', { name: 'Search' })).toHaveTextContent(hint)
+  })
+
   it('keeps only personal destinations in the account menu', async () => {
     renderTopBar({ role: 'admin' })
     await userEvent.click(screen.getByRole('button', { name: 'User menu' }))

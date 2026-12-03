@@ -194,14 +194,14 @@ export function ProfilePage() {
 
   if (isError || !me) {
     return (
-      <div className="p-6">
+      <div>
         <p className="text-destructive text-sm">Failed to load profile. Please try again.</p>
       </div>
     )
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Profile</h1>
         <p className="text-muted-foreground text-sm">Your account information.</p>

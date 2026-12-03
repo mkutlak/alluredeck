@@ -426,7 +426,7 @@ function projectRoute(overrides: ProjectRouteOverrides): RouteDefinition {
   })
 }
 
-function hasMinimumRole(roles: readonly Role[], minimumRole: Role): boolean {
+export function hasMinimumRole(roles: readonly Role[], minimumRole: Role): boolean {
   const roleRank: Record<Role, number> = { viewer: 0, editor: 1, admin: 2 }
   return roles.some((role) => roleRank[role] >= roleRank[minimumRole])
 }

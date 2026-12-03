@@ -70,8 +70,12 @@ const TraceViewerPage = lazy(() => import('@/features/trace/TraceViewerPage'))
 
 function PageLoader() {
   return (
-    <div className="flex h-64 items-center justify-center">
-      <div className="border-primary h-6 w-6 animate-spin rounded-full border-2 border-t-transparent" />
+    <div role="status" className="flex h-64 items-center justify-center">
+      <div
+        aria-hidden="true"
+        className="border-primary h-6 w-6 animate-spin rounded-full border-2 border-t-transparent"
+      />
+      <span className="sr-only">Loading page</span>
     </div>
   )
 }

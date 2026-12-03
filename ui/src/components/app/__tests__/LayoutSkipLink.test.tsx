@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { vi } from 'vitest'
+import { useAuthStore } from '@/store/auth'
 import { renderWithProviders } from '@/test/render'
 import { Layout } from '../Layout'
 
@@ -21,6 +22,8 @@ vi.stubGlobal('matchMedia', () => ({
 }))
 
 function renderLayout() {
+  // The layout gates its page by role; a page the viewer may open is what the test needs.
+  useAuthStore.setState({ roles: ['viewer'] })
   renderWithProviders(
     <Routes>
       <Route element={<Layout />}>

@@ -107,7 +107,7 @@ export function ComparePage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 p-6">
+      <div className="space-y-6">
         <div className="flex items-center gap-3">
           <Skeleton className="h-4 w-20" data-testid="compare-skeleton" />
           <Skeleton className="h-6 w-48" data-testid="compare-skeleton" />
@@ -127,7 +127,7 @@ export function ComparePage() {
 
   return (
     <TooltipProvider>
-      <div className="space-y-6 p-6">
+      <div className="space-y-6">
         {/* Header */}
         <PageHeader
           title={displayName}

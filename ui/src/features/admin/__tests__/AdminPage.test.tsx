@@ -7,7 +7,6 @@ import { MemoryRouter, Routes, Route } from 'react-router'
 import { AdminPage } from '../AdminPage'
 import * as adminApi from '@/api/admin'
 import * as projectsApi from '@/api/projects'
-import { useAuthStore, type Role } from '@/store/auth'
 import type { AdminJobEntry, AdminResultsEntry, ProjectEntry } from '@/types/api'
 
 import { mockApiClient } from '@/test/mocks/api-client'
@@ -19,15 +18,12 @@ mockApiClient()
 function renderPage({
   jobs = [],
   results = [],
-  roles = ['admin'],
   projects = [],
 }: {
   jobs?: AdminJobEntry[]
   results?: AdminResultsEntry[]
-  roles?: Role[]
   projects?: ProjectEntry[]
 } = {}) {
-  useAuthStore.setState({ roles })
   vi.mocked(projectsApi.getProjectIndex).mockResolvedValue({
     data: projects,
     metadata: { message: 'OK' },
@@ -43,7 +39,6 @@ function renderPage({
       <MemoryRouter initialEntries={['/admin']}>
         <Routes>
           <Route path="/admin" element={<AdminPage />} />
-          <Route path="/" element={<div data-testid="dashboard" />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -71,15 +66,6 @@ const done = (job_id: string, status: 'completed' | 'failed' = 'completed') =>
 describe('AdminPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-  })
-
-  it.each([
-    { roles: [] as Role[], admin: false },
-    { roles: ['admin'] as Role[], admin: true },
-  ])('shows System Monitor only to admins (roles $roles)', ({ roles, admin }) => {
-    renderPage({ roles })
-    expect(screen.queryByText('System Monitor') !== null).toBe(admin)
-    expect(screen.queryByTestId('dashboard') !== null).toBe(!admin)
   })
 
   it('shows empty states when there are no jobs and no pending results', async () => {

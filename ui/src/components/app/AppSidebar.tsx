@@ -30,7 +30,7 @@ export function AppSidebar() {
   const roles = useAuthStore((s) => s.roles)
   const isAdmin = useAuthStore(selectIsAdmin)
   const { pathname } = useLocation()
-  const { setOpenMobile } = useSidebar()
+  const { openMobile, setOpenMobile } = useSidebar()
 
   const { data: configResp } = useQuery({
     queryKey: ['config'],
@@ -47,41 +47,46 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" className="h-full">
       <SidebarContent>
-        {groups.map((group) => (
-          <SidebarGroup
-            key={group.id}
-            className={group.id === 'administration' ? 'mt-auto' : undefined}
-          >
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-            <SidebarMenu>
-              {group.items.map((route) => {
-                const Icon = ROUTE_ICONS[route.id]
-                // NavLink derives aria-current from its own match and cannot be told it is
-                // current; the active destination also covers nested routes, so Link it is.
-                const isActive =
-                  activeDestination !== null && activeDestination === route.activeDestination
-                return (
-                  <SidebarMenuItem key={route.id}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isActive}
-                      tooltip={route.sidebarLabel ?? undefined}
-                    >
-                      <Link
-                        to={route.pattern}
-                        aria-current={isActive ? 'page' : undefined}
-                        onClick={() => setOpenMobile(false)}
+        {/* flex-1 flex-col: the administration group's mt-auto needs a flex column to push against. */}
+        <nav aria-label="Main" className="flex flex-1 flex-col gap-2">
+          {groups.map((group) => (
+            <SidebarGroup
+              key={group.id}
+              className={group.id === 'administration' ? 'mt-auto' : undefined}
+            >
+              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+              <SidebarMenu>
+                {group.items.map((route) => {
+                  const Icon = ROUTE_ICONS[route.id]
+                  // NavLink derives aria-current from its own match and cannot be told it is
+                  // current; the active destination also covers nested routes, so Link it is.
+                  const isActive =
+                    activeDestination !== null && activeDestination === route.activeDestination
+                  return (
+                    <SidebarMenuItem key={route.id}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isActive}
+                        tooltip={route.sidebarLabel ?? undefined}
                       >
-                        {Icon && <Icon />}
-                        <span>{route.sidebarLabel}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )
-              })}
-            </SidebarMenu>
-          </SidebarGroup>
-        ))}
+                        <Link
+                          to={route.pattern}
+                          // The drawer closes and gives focus back to its trigger.
+                          state={openMobile ? { keepFocus: true } : undefined}
+                          aria-current={isActive ? 'page' : undefined}
+                          onClick={() => setOpenMobile(false)}
+                        >
+                          {Icon && <Icon />}
+                          <span>{route.sidebarLabel}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )
+                })}
+              </SidebarMenu>
+            </SidebarGroup>
+          ))}
+        </nav>
       </SidebarContent>
       <SidebarFooter>
         <p className="text-fact px-2 py-1 text-xs">v{env.appVersion}</p>

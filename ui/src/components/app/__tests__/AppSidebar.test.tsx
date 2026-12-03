@@ -1,6 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useLocation } from 'react-router'
 import { renderWithProviders } from '@/test/render'
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { useAuthStore, type Role } from '@/store/auth'
@@ -16,6 +17,12 @@ vi.stubGlobal('matchMedia', () => ({
   addEventListener() {},
   removeEventListener() {},
 }))
+
+// What the heading focus reads from the navigation that a click starts.
+function KeepFocusProbe() {
+  const { state } = useLocation()
+  return <p data-testid="keep-focus">{String(state?.keepFocus === true)}</p>
+}
 
 function renderSidebar({
   role,
@@ -35,6 +42,7 @@ function renderSidebar({
     <SidebarProvider>
       <SidebarTrigger />
       <AppSidebar />
+      <KeepFocusProbe />
     </SidebarProvider>,
     { route: path },
   )
@@ -96,5 +104,20 @@ describe('AppSidebar', () => {
     await user.click(await screen.findByRole('link', { name: 'Projects' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  // The drawer gives focus back to its trigger; on desktop the page heading takes it.
+  it.each([
+    { mobile: true, keepFocus: 'true' },
+    { mobile: false, keepFocus: 'false' },
+  ])('sets keepFocus to $keepFocus for a destination chosen on mobile=$mobile', async (c) => {
+    if (c.mobile) window.innerWidth = 500
+    const user = userEvent.setup()
+    renderSidebar({ role: 'viewer', mcpEnabled: false })
+
+    if (c.mobile) await user.click(screen.getByRole('button', { name: /toggle sidebar/i }))
+    await user.click(await screen.findByRole('link', { name: 'Projects' }))
+
+    expect(screen.getByTestId('keep-focus')).toHaveTextContent(c.keepFocus)
   })
 })

@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { SidebarInset, SidebarProvider, readSidebarOpen } from '@/components/ui/sidebar'
 import { SearchCommand } from '@/features/search'
@@ -7,10 +7,13 @@ import { matchRoute } from '@/lib/routeRegistry'
 import { cn } from '@/lib/utils'
 import { AppSidebar } from './AppSidebar'
 import { BreadcrumbBar } from './BreadcrumbBar'
+import { RouteAccessGate } from './RouteAccessGate'
 import { TopBar } from './TopBar'
+import { useRouteHeadingFocus } from './useRouteHeadingFocus'
 
 export function Layout() {
   usePreferencesSync()
+  useRouteHeadingFocus()
   const { pathname } = useLocation()
   const fullWidth = matchRoute(pathname).route.contentFrame === 'full-width'
 
@@ -55,7 +58,7 @@ export function Layout() {
                   fullWidth ? 'flex min-h-0 flex-col overflow-hidden' : 'overflow-auto p-6',
                 )}
               >
-                <Outlet />
+                <RouteAccessGate />
               </div>
             </SidebarInset>
           </div>

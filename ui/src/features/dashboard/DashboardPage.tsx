@@ -172,7 +172,7 @@ export function DashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="p-6">
+      <div>
         <div className="mb-6">
           <h1 className="text-2xl font-bold">Projects</h1>
         </div>
@@ -213,7 +213,7 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       <DashboardHeader
         projects={data.projects}
         groupId={groupId}

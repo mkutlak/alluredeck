@@ -7,7 +7,6 @@ import { createTestQueryClient } from '@/test/render'
 import { PendingProposalsPage } from '../PendingProposalsPage'
 import * as proposalsApi from '@/api/proposals'
 import * as systemApi from '@/api/system'
-import { useAuthStore, type Role } from '@/store/auth'
 import type { ConfigData } from '@/types/api'
 import type { DefectProposal, FlakyProposal, KnownIssueProposal } from '@/types/proposals'
 
@@ -17,14 +16,12 @@ vi.mock('@/api/proposals')
 vi.mock('@/api/system')
 mockApiClient()
 
-function renderPage(roles: Role[] = ['admin']) {
-  useAuthStore.setState({ roles })
+function renderPage() {
   return render(
     <QueryClientProvider client={createTestQueryClient()}>
       <MemoryRouter initialEntries={['/admin/proposals']}>
         <Routes>
           <Route path="/admin/proposals" element={<PendingProposalsPage />} />
-          <Route path="/" element={<div data-testid="dashboard" />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -90,12 +87,6 @@ describe('PendingProposalsPage', () => {
       next_cursor: '',
     })
     vi.mocked(proposalsApi.listFlakyProposals).mockResolvedValue({ items: [], next_cursor: '' })
-  })
-
-  it('redirects non-admin to dashboard', () => {
-    renderPage([])
-    expect(screen.getByTestId('dashboard')).toBeInTheDocument()
-    expect(screen.queryByText('Pending Proposals')).not.toBeInTheDocument()
   })
 
   it('shows the page title and empty state for an admin with MCP enabled', async () => {

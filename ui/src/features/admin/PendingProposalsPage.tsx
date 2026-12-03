@@ -1,8 +1,6 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Inbox } from 'lucide-react'
-import { useAuthStore, selectIsAdmin } from '@/store/auth'
 import { getConfig } from '@/api/system'
 import {
   approveProposal,
@@ -388,7 +386,7 @@ function TabBar({ active, onChange }: TabBarProps) {
 // ---------------------------------------------------------------------------
 function McpDisabled() {
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       <h1 className="text-2xl font-bold">Pending Proposals</h1>
       <div className="text-muted-foreground flex flex-col items-center gap-2 py-16 text-center">
         <Inbox className="h-12 w-12 opacity-40" />
@@ -408,7 +406,6 @@ const LIMIT = 20
 
 export function PendingProposalsPage() {
   useDocumentTitle(`Pending Proposals — ${env.appTitle}`)
-  const isAdmin = useAuthStore(selectIsAdmin)
   const queryClient = useQueryClient()
 
   const [activeTab, setActiveTab] = useState<TabType>('defect')
@@ -474,10 +471,6 @@ export function PendingProposalsPage() {
       invalidateActive()
     },
   })
-
-  if (!isAdmin) {
-    return <Navigate to="/" replace />
-  }
 
   if (configData !== undefined && !configData.mcp_enabled) {
     return <McpDisabled />
@@ -550,7 +543,7 @@ export function PendingProposalsPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       <h1 className="text-2xl font-bold">Pending Proposals</h1>
 
       <Card>
