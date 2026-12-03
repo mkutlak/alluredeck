@@ -1,9 +1,8 @@
-import { Link, useLocation, useParams } from 'react-router'
+import { Link } from 'react-router'
 import { FileText, Folder } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { useProjectFromParam } from '@/lib/resolveProject'
-import { buildBreadcrumbs, LOADING_CRUMB, type BreadcrumbParams } from './breadcrumbs'
+import { useRouteMetadata } from './useRouteMetadata'
 
 const CRUMB_ICONS = {
   folder: <Folder size={14} className="text-muted-foreground" />,
@@ -11,21 +10,17 @@ const CRUMB_ICONS = {
 }
 
 export function BreadcrumbBar() {
-  const location = useLocation()
-  const params = useParams<keyof BreadcrumbParams>()
-  const resolved = useProjectFromParam(params.id ?? params.groupId)
-  const crumbs = buildBreadcrumbs(location.pathname, params, resolved)
+  const { breadcrumbs, isLoading } = useRouteMetadata()
 
-  if (!crumbs) return null
-
-  const isLoadingState = crumbs.length === 1 && crumbs[0]?.label === LOADING_CRUMB
+  // A one-item trail only repeats the page title.
+  if (!isLoading && breadcrumbs.length < 2) return null
 
   return (
     <nav
       aria-label="Breadcrumb"
       className="bg-background flex h-10 shrink-0 items-center gap-1.5 border-b px-4 text-sm"
     >
-      {isLoadingState || resolved.isLoading ? (
+      {isLoading ? (
         <>
           <Skeleton className="h-4 w-16" data-testid="breadcrumb-skeleton" />
           <span className="text-muted-foreground">/</span>
@@ -37,8 +32,8 @@ export function BreadcrumbBar() {
         // flex-1: the current page's max-w-[70%] must resolve against the bar, not against a
         // trail that shrink-wraps its crumbs (that cut a lone "Projects" root to "Pro...").
         <ol className="flex min-w-0 flex-1 items-center gap-1.5">
-          {crumbs.map((crumb, i) => {
-            const isLast = i === crumbs.length - 1
+          {breadcrumbs.map((crumb, i) => {
+            const isLast = i === breadcrumbs.length - 1
             return (
               <li
                 key={i}
@@ -52,7 +47,7 @@ export function BreadcrumbBar() {
                 {crumb.icon && (
                   <span className="flex shrink-0 items-center">{CRUMB_ICONS[crumb.icon]}</span>
                 )}
-                {crumb.href && !isLast ? (
+                {crumb.href && !crumb.current ? (
                   <Link
                     to={crumb.href}
                     title={crumb.label}
@@ -62,6 +57,7 @@ export function BreadcrumbBar() {
                   </Link>
                 ) : (
                   <span
+                    aria-current={crumb.current ? 'page' : undefined}
                     title={crumb.label}
                     className={cn('min-w-0 truncate', isLast ? 'font-medium' : 'text-fact')}
                   >

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter } from 'react-router'
 import { BreadcrumbBar } from '../BreadcrumbBar'
 import type { ProjectEntry } from '@/types/api'
 
@@ -17,6 +17,7 @@ const child: ProjectEntry = {
   display_name: 'Child Project',
   parent_id: 10,
 }
+const group: ProjectEntry = { project_id: 10, slug: 'acme', display_name: 'Acme Payments' }
 
 function renderAt(path: string, resolved: Partial<ReturnType<typeof useProjectFromParam>>) {
   vi.mocked(useProjectFromParam).mockReturnValue({
@@ -28,15 +29,12 @@ function renderAt(path: string, resolved: Partial<ReturnType<typeof useProjectFr
   })
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/projects/:id/reports/:reportId" element={<BreadcrumbBar />} />
-        <Route path="/projects/:id" element={<BreadcrumbBar />} />
-      </Routes>
+      <BreadcrumbBar />
     </MemoryRouter>,
   )
 }
 
-// Crumb derivation is covered by breadcrumbs.test.ts; this pins the wiring.
+// Trail derivation is covered by routeRegistry.test.ts; this pins the wiring.
 describe('BreadcrumbBar', () => {
   it('links every crumb but the current page, from the route and resolved project', () => {
     renderAt('/projects/child-proj/reports/99', { project: child })
@@ -49,7 +47,7 @@ describe('BreadcrumbBar', () => {
     ).toEqual([
       ['Projects', '/projects'],
       ['Parent Group', '/projects/10'],
-      ['Overview', '/projects/20'],
+      ['Child Project', '/projects/20'],
     ])
     expect(nav).toHaveTextContent(/Child Project.*Report #99$/)
   })
@@ -66,5 +64,41 @@ describe('BreadcrumbBar', () => {
   it('shows skeleton placeholders while loading', () => {
     renderAt('/projects/30', { isLoading: true })
     expect(screen.getAllByTestId('breadcrumb-skeleton').length).toBeGreaterThan(0)
+  })
+
+  it('shows skeleton placeholders on the run page while the group loads', () => {
+    renderAt('/runs/10/48213', { isLoading: true })
+    expect(screen.getAllByTestId('breadcrumb-skeleton').length).toBeGreaterThan(0)
+  })
+
+  it('resolves the run page group from the route and links Runs and the group', () => {
+    renderAt('/runs/10/48213', { project: group, projects: [group] })
+
+    expect(useProjectFromParam).toHaveBeenCalledWith('10')
+    const nav = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((a) => [a.textContent, a.getAttribute('href')]),
+    ).toEqual([
+      ['Runs', '/'],
+      ['Acme Payments', '/projects/10'],
+    ])
+    expect(nav).toHaveTextContent(/48213$/)
+  })
+
+  it.each(['/', '/projects', '/settings/profile', '/settings/api-keys'])(
+    'renders no bar on %s, where the trail has one item',
+    (path) => {
+      renderAt(path, {})
+      expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull()
+    },
+  )
+
+  it('shows the group as plain text and the page as current on a global page', () => {
+    renderAt('/settings/users', {})
+    expect(screen.queryByRole('link', { name: 'Administration' })).toBeNull()
+    expect(screen.getByText('Administration')).toBeVisible()
+    expect(screen.getByText('Users')).toHaveAttribute('aria-current', 'page')
   })
 })

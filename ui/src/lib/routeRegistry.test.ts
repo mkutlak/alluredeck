@@ -10,6 +10,7 @@ import {
   isRouteVisible,
   matchRoute,
   runLabel,
+  type ProjectRouteContext,
   type RouteId,
 } from './routeRegistry'
 
@@ -26,6 +27,12 @@ const childProject: ProjectEntry = {
   display_name: 'API Tests',
   parent_id: 10,
 }
+
+const standalone: ProjectEntry = { project_id: 30, slug: 'standalone', display_name: 'Standalone' }
+
+// Crumbs as "label -> href" (with href) or "label" (without).
+const trail = (pathname: string, context: ProjectRouteContext = {}) =>
+  getBreadcrumbs(pathname, context).map((c) => (c.href ? `${c.label} -> ${c.href}` : c.label))
 
 describe('route registry', () => {
   it('matches every authenticated route pattern and dynamic parameter', () => {
@@ -155,22 +162,181 @@ describe('route registry', () => {
       }),
     ).toEqual([
       { label: 'Projects', href: '/projects', routeId: 'projects', current: false },
-      { label: 'Platform', href: '/projects/10', routeId: 'projectIndex', current: false },
-      { label: 'API Tests', href: '/projects/20', routeId: 'projectIndex', current: false },
-      { label: 'Failures', current: false },
+      {
+        label: 'Platform',
+        href: '/projects/10',
+        routeId: 'projectIndex',
+        icon: 'folder',
+        current: false,
+      },
+      {
+        label: 'API Tests',
+        href: '/projects/20',
+        routeId: 'projectIndex',
+        icon: 'file',
+        current: false,
+      },
+      { label: 'Failures', href: '/projects/20/defects', current: false },
       { label: 'Known Issues', routeId: 'projectKnownIssues', current: true },
     ])
   })
 
   it('provides the Failures and Trends breadcrumb hierarchies', () => {
     expect(getBreadcrumbs('/projects/20/defects', { project: childProject }).slice(-2)).toEqual([
-      { label: 'Failures', current: false },
+      { label: 'Failures', href: '/projects/20/defects', current: false },
       { label: 'Defects', routeId: 'projectDefects', current: true },
     ])
     expect(getBreadcrumbs('/projects/20/timeline', { project: childProject }).slice(-2)).toEqual([
-      { label: 'Trends', current: false },
+      { label: 'Trends', href: '/projects/20/analytics', current: false },
       { label: 'Timeline', routeId: 'projectTimeline', current: true },
     ])
+  })
+
+  it.each<[string, string, ProjectRouteContext, string[]]>([
+    ['one item on the runs feed', '/', {}, ['Runs']],
+    ['one item on the projects list', '/projects', {}, ['Projects']],
+    ['one item on an unknown path', '/nope', {}, ['Page not found']],
+    ['one item on Profile', '/settings/profile', {}, ['Profile']],
+    ['one item on API Keys', '/settings/api-keys', {}, ['API Keys']],
+    ['the Administration group on /admin', '/admin', {}, ['Administration', 'System Monitor']],
+    [
+      'the Administration group on /admin/proposals',
+      '/admin/proposals',
+      {},
+      ['Administration', 'Pending Proposals'],
+    ],
+    [
+      'the Integrations group on /settings/webhooks',
+      '/settings/webhooks',
+      {},
+      ['Integrations', 'Webhooks'],
+    ],
+    [
+      'the project linked, then the Overview page',
+      '/projects/30',
+      { project: standalone },
+      ['Projects -> /projects', 'Standalone -> /projects/30', 'Overview'],
+    ],
+    [
+      'the parent linked by numeric id',
+      '/projects/20',
+      { project: childProject, parentProject },
+      [
+        'Projects -> /projects',
+        'Platform -> /projects/10',
+        'API Tests -> /projects/20',
+        'Overview',
+      ],
+    ],
+    [
+      'Trends linked to analytics before the Analytics tab',
+      '/projects/30/analytics',
+      { project: standalone },
+      [
+        'Projects -> /projects',
+        'Standalone -> /projects/30',
+        'Trends -> /projects/30/analytics',
+        'Analytics',
+      ],
+    ],
+    // Routes match case-insensitively, so /Projects/30/analytics is the same page.
+    [
+      'the same trail when the path differs in case',
+      '/Projects/30/analytics',
+      { project: standalone },
+      [
+        'Projects -> /projects',
+        'Standalone -> /projects/30',
+        'Trends -> /projects/30/analytics',
+        'Analytics',
+      ],
+    ],
+    [
+      'the report number as the current page under reports/',
+      '/projects/30/reports/42',
+      { project: standalone },
+      ['Projects -> /projects', 'Standalone -> /projects/30', 'Report #42'],
+    ],
+    [
+      'Artifacts linked to attachments, then the source under trace/ (numeric id for a slug param)',
+      '/projects/standalone/trace/my-trace.zip',
+      { project: standalone },
+      [
+        'Projects -> /projects',
+        'Standalone -> /projects/30',
+        'Artifacts -> /projects/30/attachments',
+        'my-trace.zip',
+      ],
+    ],
+    [
+      '"Build Comparison" on compare',
+      '/projects/30/compare',
+      { project: standalone },
+      ['Projects -> /projects', 'Standalone -> /projects/30', 'Build Comparison'],
+    ],
+    // A slug route param must still link by the numeric project_id.
+    [
+      'numeric project_id links for a slug param',
+      '/projects/api-tests/reports/99',
+      { project: childProject, parentProject },
+      [
+        'Projects -> /projects',
+        'Platform -> /projects/10',
+        'API Tests -> /projects/20',
+        'Report #99',
+      ],
+    ],
+  ])('builds %s', (_, pathname, context, expected) => {
+    expect(trail(pathname, context)).toEqual(expected)
+  })
+
+  it('decodes a percent-encoded trace source and run key for display', () => {
+    expect(trail('/projects/30/trace/my%20trace.zip', { project: standalone })).toContain(
+      'my trace.zip',
+    )
+    expect(trail('/runs/7/gh%2Frun%207')).toContain('gh/run 7')
+  })
+
+  it('marks parents as folders, leaf projects as files, and links the virtual section', () => {
+    const parent = { project_id: 3, slug: 'webshop', children: [12] } as ProjectEntry
+    const child = { project_id: 12, slug: 'webshop-web', parent_id: 3 } as ProjectEntry
+    const crumbs = getBreadcrumbs('/projects/12/known-issues', {
+      project: child,
+      parentProject: parent,
+    })
+    expect(crumbs.map((c) => [c.label, c.href, c.icon])).toEqual([
+      ['Projects', '/projects', undefined],
+      ['webshop', '/projects/3', 'folder'],
+      ['webshop-web', '/projects/12', 'file'],
+      ['Failures', '/projects/12/defects', undefined],
+      ['Known Issues', undefined, undefined],
+    ])
+  })
+
+  it('names the right parent when two children share a slug', () => {
+    const a = { project_id: 12, slug: 'web', parent_id: 3 } as ProjectEntry
+    const b = { project_id: 22, slug: 'web', parent_id: 4 } as ProjectEntry
+    const shop = { project_id: 3, slug: 'webshop', children: [12] } as ProjectEntry
+    const bank = { project_id: 4, slug: 'bank', children: [22] } as ProjectEntry
+    expect(getBreadcrumbs('/projects/22', { project: b, parentProject: bank })[1]).toMatchObject({
+      label: 'bank',
+      href: '/projects/4',
+    })
+    expect(getBreadcrumbs('/projects/12', { project: a, parentProject: shop })[2]?.href).toBe(
+      '/projects/12',
+    )
+  })
+
+  it('links Trends to analytics and Artifacts to attachments', () => {
+    const leaf = { project_id: 12, slug: 'web' } as ProjectEntry
+    expect(getBreadcrumbs('/projects/12/timeline', { project: leaf })[2]).toMatchObject({
+      label: 'Trends',
+      href: '/projects/12/analytics',
+    })
+    expect(getBreadcrumbs('/projects/12/trace/x', { project: leaf })[2]).toMatchObject({
+      label: 'Artifacts',
+      href: '/projects/12/attachments',
+    })
   })
 
   it('selects context-sensitive project index titles', () => {
@@ -236,6 +402,18 @@ describe('route registry', () => {
       { label: 'Runs', href: '/', current: false },
       { label: 'webshop', href: '/projects/7', current: false },
       { label: 'abc1234', current: true },
+    ])
+  })
+
+  it.each([
+    { name: 'a pipeline ID as is', key: '1234567890', crumb: '1234567890' },
+    // The key is the commit SHA when there is no pipeline ID; the page shows it short.
+    { name: 'a commit SHA short', key: 'a1b2c3d4e5f60718293a', crumb: 'a1b2c3d' },
+  ])('reads Runs / group / run, naming $name', ({ key, crumb }) => {
+    expect(trail(`/runs/10/${encodeURIComponent(key)}`, { project: parentProject })).toEqual([
+      'Runs -> /',
+      'Platform -> /projects/10',
+      crumb,
     ])
   })
 

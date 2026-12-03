@@ -23,7 +23,9 @@ export interface RouteMetadata {
 export function useRouteMetadata(): RouteMetadata {
   const { pathname } = useLocation()
   const match = matchRoute(pathname)
-  const { project, projects, isLoading } = useProjectFromParam(match.params.id)
+  const { project, projects, isLoading } = useProjectFromParam(
+    match.params.id ?? match.params.groupId,
+  )
   const parentProject =
     project?.parent_id == null
       ? undefined
@@ -32,7 +34,7 @@ export function useRouteMetadata(): RouteMetadata {
 
   return {
     breadcrumbs: getBreadcrumbs(pathname, projectContext),
-    isLoading: match.route.requiresProjectContext && isLoading,
+    isLoading: (match.route.requiresProjectContext || match.route.id === 'run') && isLoading,
     match,
     projectContext,
     projectSection: getProjectSection(pathname, projectContext),

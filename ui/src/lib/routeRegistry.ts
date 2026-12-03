@@ -79,6 +79,7 @@ export interface BreadcrumbDescriptor {
   label: string
   href?: string
   routeId?: RouteId
+  icon?: 'folder' | 'file'
   current: boolean
 }
 
@@ -453,16 +454,37 @@ function projectBreadcrumbs(
   if (project) descriptors.push(projectDescriptor(project, false))
   else descriptors.push({ label: projectLabel, current: false })
 
-  const sectionLabel = virtualSectionLabel(matched.route.projectSection)
-  if (sectionLabel && sectionLabel !== matched.route.breadcrumbLabel) {
-    descriptors.push({ label: sectionLabel, current: false })
+  const section = virtualSection(matched.route.projectSection)
+  if (section && section.label !== matched.route.breadcrumbLabel) {
+    const projectId = project?.project_id ?? matched.params.id
+    descriptors.push({
+      label: section.label,
+      href: `/projects/${projectId}/${section.path}`,
+      current: false,
+    })
   }
   descriptors.push({
-    label: matched.route.breadcrumbLabel,
+    label: currentLabel(matched),
     routeId: matched.route.id,
     current: true,
   })
   return descriptors
+}
+
+// The report and trace pages name what they show; other routes use their fixed label.
+function currentLabel({ route: routeDefinition, params }: RouteMatch): string {
+  if (routeDefinition.id === 'projectReport' && params.reportId) return `Report #${params.reportId}`
+  if (routeDefinition.id === 'projectTrace' && params.source) return decodeParam(params.source)
+  return routeDefinition.breadcrumbLabel
+}
+
+// matchPath returns raw path segments; the router's useParams returns them decoded.
+function decodeParam(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
 }
 
 function runBreadcrumbs(matched: RouteMatch, context: ProjectRouteContext): BreadcrumbDescriptor[] {
@@ -472,7 +494,7 @@ function runBreadcrumbs(matched: RouteMatch, context: ProjectRouteContext): Brea
     context.project
       ? projectDescriptor(context.project, false)
       : { label: groupId, href: `/projects/${groupId}`, routeId: 'projectIndex', current: false },
-    { label: runLabel(matched.params.runKey ?? ''), routeId: 'run', current: true },
+    { label: runLabel(decodeParam(matched.params.runKey ?? '')), routeId: 'run', current: true },
   ]
 }
 
@@ -481,6 +503,7 @@ function projectDescriptor(project: ProjectEntry, current: boolean): BreadcrumbD
     label: projectName(project),
     href: `/projects/${project.project_id}`,
     routeId: 'projectIndex',
+    icon: isParentProject(project) ? 'folder' : 'file',
     current,
   }
 }
@@ -489,9 +512,9 @@ function projectName(project: ProjectEntry): string {
   return project.display_name || project.slug
 }
 
-function virtualSectionLabel(section: ProjectSection | null): string | null {
-  if (section === 'failures') return 'Failures'
-  if (section === 'trends') return 'Trends'
-  if (section === 'artifacts') return 'Artifacts'
+function virtualSection(section: ProjectSection | null): { label: string; path: string } | null {
+  if (section === 'failures') return { label: 'Failures', path: 'defects' }
+  if (section === 'trends') return { label: 'Trends', path: 'analytics' }
+  if (section === 'artifacts') return { label: 'Artifacts', path: 'attachments' }
   return null
 }
