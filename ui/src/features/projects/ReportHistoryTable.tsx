@@ -1,4 +1,5 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
+import { returnState } from '@/lib/returnTo'
 import { ExternalLink, Trash2, GitBranch, Clapperboard } from 'lucide-react'
 import { env } from '@/lib/env'
 import { isSafeUrl } from '@/lib/url'
@@ -42,6 +43,7 @@ function ReportRow({
   selectedBuilds: Set<string>
   onToggleBuild: (id: string) => void
 }) {
+  const location = useLocation()
   const rStat = r.statistic
   const rPassRate = rStat ? calcPassRate(rStat.passed, rStat.total, rStat.skipped) : null
   // Links use the numeric project_id, never the (possibly colliding) slug route param.
@@ -69,6 +71,7 @@ function ReportRow({
           {reportPath ? (
             <Link
               to={reportPath}
+              state={returnState(location)}
               className="text-primary font-mono text-sm font-medium hover:underline"
             >
               #{r.report_id}
@@ -149,7 +152,9 @@ function ReportRow({
           {reportPath && (
             <>
               <Button asChild size="sm" variant="ghost">
-                <Link to={reportPath}>View</Link>
+                <Link to={reportPath} state={returnState(location)}>
+                  View
+                </Link>
               </Button>
               <Button asChild size="sm" variant="ghost">
                 <a

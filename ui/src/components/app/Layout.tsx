@@ -1,14 +1,18 @@
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { SidebarInset, SidebarProvider, readSidebarOpen } from '@/components/ui/sidebar'
 import { SearchCommand } from '@/features/search'
 import { usePreferencesSync } from '@/hooks/usePreferencesSync'
+import { matchRoute } from '@/lib/routeRegistry'
+import { cn } from '@/lib/utils'
 import { AppSidebar } from './AppSidebar'
 import { BreadcrumbBar } from './BreadcrumbBar'
 import { TopBar } from './TopBar'
 
 export function Layout() {
   usePreferencesSync()
+  const { pathname } = useLocation()
+  const fullWidth = matchRoute(pathname).route.contentFrame === 'full-width'
 
   return (
     <TooltipProvider>
@@ -43,7 +47,14 @@ export function Layout() {
             {/* min-w-0: a flex item defaults to min-width:auto, so one long unbroken line
                 (an error message) would widen the pane and squeeze the sidebar. */}
             <SidebarInset className="min-w-0">
-              <div id="main-content" className="flex-1 overflow-auto p-6 focus:outline-none">
+              {/* A viewer owns the full width and height; the page below frames itself. */}
+              <div
+                id="main-content"
+                className={cn(
+                  'flex-1 focus:outline-none',
+                  fullWidth ? 'flex min-h-0 flex-col overflow-hidden' : 'overflow-auto p-6',
+                )}
+              >
                 <Outlet />
               </div>
             </SidebarInset>

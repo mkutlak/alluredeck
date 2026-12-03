@@ -1,8 +1,9 @@
-import { NavLink } from 'react-router'
+import { NavLink, useLocation } from 'react-router'
 import { Split } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { returnState } from '@/lib/returnTo'
 import { STATUS_TEXT_CLASSES } from '@/lib/status-colors'
 import { isFailingSuite } from './rowFormat'
 import { suiteReportHref } from './runKey'
@@ -31,6 +32,7 @@ const STATUS_CLASS = {
 } as const
 
 export function RunSuiteChip({ suite, runPath }: RunSuiteChipProps) {
+  const location = useLocation()
   const label = suite.display_name || suite.slug
   const shardCount = suite.builds?.length ?? 1
   const isSharded = shardCount > 1
@@ -47,6 +49,7 @@ export function RunSuiteChip({ suite, runPath }: RunSuiteChipProps) {
   const chip = (
     <NavLink
       to={href}
+      state={returnState(location)}
       aria-label={isFailingSuite(suite) ? failedText : undefined}
       className="hover:bg-accent inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors"
       data-testid="run-suite-chip"

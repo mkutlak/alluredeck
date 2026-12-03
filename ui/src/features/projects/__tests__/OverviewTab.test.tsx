@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter } from 'react-router'
+import { createMemoryRouter, useLocation } from 'react-router'
 import { renderWithProviders } from '@/test/render'
 import { OverviewTab } from '../OverviewTab'
 import * as reportsApi from '@/api/reports'
@@ -39,6 +39,11 @@ function makePaginated(
   }
 }
 
+// Stands in for the report page: it shows what the link told it about where it was opened from.
+function OpenerState() {
+  return <p data-testid="opener">{JSON.stringify(useLocation().state)}</p>
+}
+
 function renderTab() {
   useAuthStore.setState({
     isAuthenticated: true,
@@ -67,9 +72,13 @@ function renderTab() {
     },
   })
 
-  const router = createMemoryRouter([{ path: '/projects/:id', element: <OverviewTab /> }], {
-    initialEntries: ['/projects/test-project'],
-  })
+  const router = createMemoryRouter(
+    [
+      { path: '/projects/:id', element: <OverviewTab /> },
+      { path: '/projects/:id/reports/:reportId', element: <OpenerState /> },
+    ],
+    { initialEntries: ['/projects/test-project'] },
+  )
 
   return renderWithProviders(<></>, { router })
 }
@@ -140,6 +149,23 @@ describe('OverviewTab', () => {
     renderTab()
 
     expect(await screen.findByText(/no reports yet/i)).toBeInTheDocument()
+  })
+
+  it('opens a report remembering the page it was opened from', async () => {
+    const user = userEvent.setup()
+    vi.mocked(reportsApi.fetchReportHistory).mockResolvedValue(
+      makePaginated([makeReport('42', true), makeReport('41')], {
+        page: 1,
+        per_page: 20,
+        total: 2,
+        total_pages: 1,
+      }),
+    )
+    renderTab()
+
+    await user.click(await screen.findByRole('link', { name: '#41' }))
+
+    expect(screen.getByTestId('opener')).toHaveTextContent('{"returnTo":"/projects/test-project"}')
   })
 
   // Links use the numeric project_id even when the route param is a slug —

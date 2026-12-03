@@ -23,6 +23,7 @@ import { RunFailures } from './RunFailures'
 import { countOrigins, originParts } from './failureOrigin'
 import { mergeRunFailures } from './mergeRunFailures'
 import { canSayNoneNew, failingBuildIds, isFailingSuite, summarizeRun } from './rowFormat'
+import { returnState } from '@/lib/returnTo'
 import { runIdOf, runKeyOf, suiteReportHref } from './runKey'
 import type { PipelineRun } from '@/types/api'
 
@@ -269,7 +270,11 @@ function RunView({ run }: { run: PipelineRun }) {
                 tabIndex={-1}
                 className="focus:ring-ring grid scroll-mt-6 grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-3 px-3 py-1.5 text-sm focus:ring-2 focus:outline-none focus:ring-inset"
               >
-                <NavLink to={suiteReportHref(s)} className="min-w-0 truncate hover:underline">
+                <NavLink
+                  to={suiteReportHref(s)}
+                  state={returnState(location)}
+                  className="min-w-0 truncate hover:underline"
+                >
                   {s.display_name || s.slug}
                 </NavLink>
                 <span className="text-fact text-right text-xs tabular-nums">

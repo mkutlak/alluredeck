@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { NavLink } from 'react-router'
+import { NavLink, useLocation } from 'react-router'
 import { flakyImpactOptions } from '@/lib/queries'
+import { returnState } from '@/lib/returnTo'
 import { formatDuration } from '@/lib/utils'
 import { STATUS_TEXT_CLASSES } from '@/lib/status-colors'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -35,6 +36,7 @@ function getFlakeRateColorClass(rate: number): string {
 }
 
 export function FlakyImpactCard({ projectId, numericProjectId, branch }: Props) {
+  const location = useLocation()
   const { data, isLoading, isError, error, refetch } = useQuery(
     flakyImpactOptions(projectId, { builds: BUILDS, limit: LIMIT, branch }),
   )
@@ -93,6 +95,7 @@ export function FlakyImpactCard({ projectId, numericProjectId, branch }: Props) 
                       {numericProjectId != null ? (
                         <NavLink
                           to={`/projects/${numericProjectId}/reports/${test.last_seen_build_order}`}
+                          state={returnState(location)}
                           className="hover:underline"
                         >
                           #{test.last_seen_build_order}

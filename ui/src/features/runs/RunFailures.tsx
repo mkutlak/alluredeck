@@ -4,6 +4,7 @@ import { NavLink, useLocation } from 'react-router'
 import { ChevronDown, ChevronRight, FileText, RefreshCw, Sparkles } from 'lucide-react'
 
 import { runFailuresOptions } from '@/lib/queries'
+import { returnState } from '@/lib/returnTo'
 import { getConfig } from '@/api/system'
 import { useUIStore, type FailureGrouping } from '@/store/ui'
 import { Button } from '@/components/ui/button'
@@ -282,6 +283,7 @@ function FailureGroupBlock({
   openSummaries,
   onToggleSummary,
 }: FailureGroupBlockProps) {
+  const location = useLocation()
   const rows = allRowsShown ? group.rows : group.rows.slice(0, ROWS_PER_GROUP)
   const hiddenCount = group.rows.length - rows.length
   const headingId = `${group.key}-heading`
@@ -369,6 +371,7 @@ function FailureGroupBlock({
               <NavLink
                 key={build.build_id}
                 to={`/projects/${group.suite?.project_id ?? 0}/reports/${build.build_number}`}
+                state={returnState(location)}
                 className="text-fact hover:text-foreground inline-flex shrink-0 items-center gap-0.5 text-xs hover:underline"
               >
                 {`#${build.build_number}`}
@@ -452,6 +455,8 @@ function FailureRow({
   summaryOpen,
   onToggleSummary,
 }: FailureRowProps) {
+  const location = useLocation()
+  const opener = returnState(location)
   const reportHref = `/projects/${row.projectId}/reports/${row.buildNumber}`
   const summaryId = useId()
   // The test's history ("is it me or flaky?") comes first, the report second, in the feed
@@ -486,6 +491,7 @@ function FailureRow({
       {historyHref && (
         <NavLink
           to={reportHref}
+          state={opener}
           aria-label={`Allure report for ${row.testName}`}
           title={`Allure report #${row.buildNumber}`}
           className="text-fact hover:text-foreground shrink-0"
@@ -507,6 +513,7 @@ function FailureRow({
       >
         <NavLink
           to={historyHref ?? reportHref}
+          state={opener}
           className="col-span-2 min-w-0 truncate hover:underline @xl:col-span-1"
           title={row.fullName || row.testName}
         >

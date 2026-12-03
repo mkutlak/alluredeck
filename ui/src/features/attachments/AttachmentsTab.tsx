@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { useParams, useNavigate } from 'react-router'
+import { useLocation, useParams, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Paperclip, ChevronDown, ChevronRight } from 'lucide-react'
 import { fetchAttachments } from '@/api/attachments'
+import { returnState } from '@/lib/returnTo'
 import type { AttachmentStatusFilter } from '@/api/attachments'
 import { fetchReportHistory } from '@/api/reports'
 import { queryKeys } from '@/lib/query-keys'
@@ -52,6 +53,7 @@ const statusStyles: Record<string, string> = {
 export function AttachmentsTab() {
   const { id: projectId } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
   const [selectedAttachment, setSelectedAttachment] = useState<AttachmentEntry | null>(null)
   const [mimeFilter, setMimeFilter] = useState<MimeFilter>('')
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
@@ -232,6 +234,7 @@ export function AttachmentsTab() {
                             if (isPlaywrightTrace(attachment.name, attachment.mime_type)) {
                               void navigate(
                                 `/projects/${encodeURIComponent(projectId)}/trace/${encodeURIComponent(attachment.source)}?reportId=${encodeURIComponent(selectedReport)}`,
+                                { state: returnState(location) },
                               )
                               return
                             }

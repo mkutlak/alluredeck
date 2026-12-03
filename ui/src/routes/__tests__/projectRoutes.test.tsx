@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
-import { Outlet, useLocation } from 'react-router'
+import { Outlet, useLocation, type InitialEntry } from 'react-router'
 import { vi } from 'vitest'
+import { useAuthStore } from '@/store/auth'
 import { renderWithProviders } from '@/test/render'
 import { AppRoutes } from '..'
 
@@ -36,9 +37,13 @@ vi.mock('@/api/projects', () => ({
   getProject: vi.fn(),
 }))
 
-function renderAt(url: string) {
-  return renderWithProviders(<AppRoutes />, { route: url })
+function renderAt(entry: InitialEntry) {
+  return renderWithProviders(<AppRoutes />, { route: entry })
 }
+
+beforeEach(() => {
+  useAuthStore.setState({ roles: ['viewer'] })
+})
 
 function currentUrl() {
   return screen.getByTestId('location').textContent
@@ -67,6 +72,31 @@ describe('project routes', () => {
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeVisible()
     expect(screen.getByRole('heading', { level: 1, name: 'webshop/webshop-web' })).toBeVisible()
     expect(screen.getByRole('navigation', { name: 'Project sections' })).toBeVisible()
+  })
+
+  it('offers a return to the opening page with its query', async () => {
+    renderAt({
+      pathname: '/projects/12/reports/5',
+      state: { returnTo: '/projects/12/defects?status=open' },
+    })
+    expect(await screen.findByRole('link', { name: 'Back to Defects' })).toHaveAttribute(
+      'href',
+      '/projects/12/defects?status=open',
+    )
+  })
+
+  it('falls back to the project when the return state is forged', async () => {
+    renderAt({ pathname: '/projects/12/reports/5', state: { returnTo: '//evil.example' } })
+    expect(await screen.findByRole('link', { name: 'Back to Overview' })).toHaveAttribute(
+      'href',
+      '/projects/12',
+    )
+  })
+
+  it('offers no return on a page that is not contextual', async () => {
+    renderAt('/projects/12/defects')
+    await screen.findByRole('navigation', { name: 'Project sections' })
+    expect(screen.queryByRole('link', { name: /^Back to/ })).not.toBeInTheDocument()
   })
 
   it('renders the not-found state with its own h1 outside a project', async () => {

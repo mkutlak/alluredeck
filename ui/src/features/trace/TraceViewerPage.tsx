@@ -1,4 +1,4 @@
-import { useParams, useSearchParams, useNavigate } from 'react-router'
+import { useLocation, useParams, useSearchParams, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Download, X, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -25,6 +25,7 @@ export default function TraceViewerPage() {
   const { id: projectId, source } = useParams<{ id: string; source: string }>()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  const openedFrom: unknown = useLocation().state
 
   const reportId = searchParams.get('reportId') ?? 'latest'
   const pid = projectId ?? ''
@@ -54,9 +55,11 @@ export default function TraceViewerPage() {
   const attachmentUrl = attachmentFileUrl(pid, reportId, decodeURIComponent(source))
   const traceIndexUrl = `${apiBaseUrl()}/trace/index.html?trace=${encodeURIComponent(attachmentUrl)}`
 
+  // Stepping between traces keeps the page the first one was opened from.
   function navigateToTrace(att: AttachmentEntry) {
     void navigate(
       `/projects/${encodeURIComponent(pid)}/trace/${encodeURIComponent(att.source)}?reportId=${encodeURIComponent(reportId)}`,
+      { state: openedFrom },
     )
   }
 
@@ -65,7 +68,7 @@ export default function TraceViewerPage() {
     currentIndex >= 0 && currentIndex < allTraces.length - 1 ? allTraces[currentIndex + 1] : null
 
   return (
-    <div className="-m-6 flex h-[calc(100vh-6rem)] flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       {/* Context header */}
       <div className="bg-background flex shrink-0 items-center gap-2 border-b px-4 py-2">
         {isLoading ? (

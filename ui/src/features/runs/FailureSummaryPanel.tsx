@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { NavLink } from 'react-router'
+import { NavLink, useLocation } from 'react-router'
 import { AlertTriangle } from 'lucide-react'
 
 import { getConfig } from '@/api/system'
+import { returnState } from '@/lib/returnTo'
 import { failureSummaryOptions } from '@/lib/queries/failureSummary'
 import { CardState } from '@/components/ui/CardState'
 import { Badge } from '@/components/ui/badge'
@@ -28,6 +29,7 @@ export function FailureSummaryPanel({
   historyId,
   open,
 }: FailureSummaryPanelProps) {
+  const location = useLocation()
   const { data: configResp } = useQuery({
     queryKey: ['config'],
     queryFn: getConfig,
@@ -96,6 +98,7 @@ export function FailureSummaryPanel({
             {query.data?.last_good && (
               <NavLink
                 to={`/projects/${projectId}/reports/${query.data.last_good.build_number}`}
+                state={returnState(location)}
                 className="text-fact block text-xs hover:underline"
               >
                 Last passed: build #{query.data.last_good.build_number} (

@@ -36,4 +36,14 @@ describe('Layout', () => {
     renderWithProviders(<Layout />)
     expect(screen.getByTestId('sidebar-state')).toHaveTextContent(state)
   })
+
+  // A viewer owns the full width and height; every other page is inset.
+  it.each([
+    ['/projects/12/reports/5', false],
+    ['/projects/12/trace/x', false],
+    ['/projects/12', true],
+  ])('at %s the content inset is %s', (path, inset) => {
+    renderWithProviders(<Layout />, { route: path })
+    expect(document.getElementById('main-content')?.classList.contains('p-6')).toBe(inset)
+  })
 })

@@ -1,7 +1,7 @@
 import React from 'react'
 import { render, type RenderResult } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router'
+import { MemoryRouter, RouterProvider, createMemoryRouter, type InitialEntry } from 'react-router'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
 export function createTestQueryClient(): QueryClient {
@@ -30,7 +30,7 @@ export function createTestQueryClient(): QueryClient {
  */
 export function renderWithProviders(
   ui: React.ReactElement,
-  opts?: { route?: string; router?: ReturnType<typeof createMemoryRouter> },
+  opts?: { route?: InitialEntry; router?: ReturnType<typeof createMemoryRouter> },
 ): RenderResult {
   const qc = createTestQueryClient()
   if (opts?.router) {

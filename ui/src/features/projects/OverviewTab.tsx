@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
+import { returnState } from '@/lib/returnTo'
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { RefreshCw, Clock } from 'lucide-react'
 import { fetchReportHistory, deleteReport } from '@/api/reports'
@@ -40,6 +41,7 @@ import {
 
 export function OverviewTab() {
   const { id: projectId } = useParams<{ id: string }>()
+  const location = useLocation()
   const isAdmin = useAuthStore(selectIsAdmin)
   const isEditor = useAuthStore(selectIsEditor)
   const queryClient = useQueryClient()
@@ -134,7 +136,10 @@ export function OverviewTab() {
               <span className="text-muted-foreground text-sm">2 builds selected</span>
               {numericProjectId != null && (
                 <Button asChild size="sm">
-                  <Link to={`/projects/${numericProjectId}/compare?a=${a}&b=${b}`}>
+                  <Link
+                    to={`/projects/${numericProjectId}/compare?a=${a}&b=${b}`}
+                    state={returnState(location)}
+                  >
                     Compare Selected
                   </Link>
                 </Button>
