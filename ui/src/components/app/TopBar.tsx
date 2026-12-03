@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router'
-import { Moon, Sun, LogOut, User, Search, Key, UserCircle, UsersRound } from 'lucide-react'
+import { Moon, Sun, LogOut, User, Search, Key, UserCircle } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -104,14 +104,6 @@ export function TopBar() {
               API Keys
             </Link>
           </DropdownMenuItem>
-          {isAdmin && (
-            <DropdownMenuItem asChild>
-              <Link to="/settings/users" className="flex cursor-pointer items-center gap-2">
-                <UsersRound size={14} />
-                Users
-              </Link>
-            </DropdownMenuItem>
-          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem
             onClick={() => {

@@ -315,6 +315,23 @@ export function getVisibleRoutes(context: RouteVisibilityContext): RouteDefiniti
   )
 }
 
+const SIDEBAR_GROUPS = [
+  { id: 'work', label: 'Work' },
+  { id: 'integrations', label: 'Integrations' },
+  { id: 'administration', label: 'Administration' },
+] as const satisfies readonly { id: SidebarGroup; label: string }[]
+
+export function getSidebarGroups(
+  context: RouteVisibilityContext,
+): { id: SidebarGroup; label: string; items: RouteDefinition[] }[] {
+  const visible = getVisibleRoutes(context)
+  return SIDEBAR_GROUPS.map(({ id, label }) => ({
+    id,
+    label,
+    items: visible.filter((routeDefinition) => routeDefinition.sidebarGroup === id),
+  })).filter((group) => group.items.length > 0)
+}
+
 export function getActiveDestination(pathname: string): SidebarDestination | null {
   return matchRoute(pathname).route.activeDestination
 }

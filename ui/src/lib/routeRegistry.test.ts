@@ -6,6 +6,7 @@ import {
   getProjectSection,
   getRouteTitle,
   getRouterPath,
+  getSidebarGroups,
   getVisibleRoutes,
   isRouteVisible,
   matchRoute,
@@ -120,6 +121,26 @@ describe('route registry', () => {
         capabilities: { mcpEnabled: true },
       }),
     ).toBe(false)
+  })
+
+  it('groups sidebar destinations in fixed order and leaves out empty groups', () => {
+    const grouped = (roles: Array<'admin' | 'editor' | 'viewer'>, mcpEnabled = false) =>
+      getSidebarGroups({ roles, capabilities: { mcpEnabled } }).map((group) => [
+        group.id,
+        group.label,
+        group.items.map((item) => item.id),
+      ])
+
+    expect(grouped(['viewer'])).toEqual([['work', 'Work', ['runs', 'projects']]])
+    expect(grouped(['editor'])).toEqual([
+      ['work', 'Work', ['runs', 'projects']],
+      ['integrations', 'Integrations', ['webhooks']],
+    ])
+    expect(grouped(['admin'], true)).toEqual([
+      ['work', 'Work', ['runs', 'projects']],
+      ['integrations', 'Integrations', ['webhooks']],
+      ['administration', 'Administration', ['systemMonitor', 'pendingProposals', 'users']],
+    ])
   })
 
   it('keeps Projects active throughout project routes without overlapping global destinations', () => {

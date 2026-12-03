@@ -1,7 +1,7 @@
-import { NavLink } from 'react-router'
-import { Bell, Gauge, Inbox, KeyRound, Rows3, Shield, UsersRound } from 'lucide-react'
+import { Link, useLocation } from 'react-router'
+import { Bell, Gauge, Inbox, Rows3, Shield, UsersRound, type LucideIcon } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
-import { useAuthStore, selectIsAdmin, selectIsEditor } from '@/store/auth'
+import { useAuthStore, selectIsAdmin } from '@/store/auth'
 import { getConfig } from '@/api/system'
 import {
   Sidebar,
@@ -12,100 +12,76 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '@/components/ui/sidebar'
 import { env } from '@/lib/env'
+import { getActiveDestination, getSidebarGroups, type RouteId } from '@/lib/routeRegistry'
+
+const ROUTE_ICONS: Partial<Record<RouteId, LucideIcon>> = {
+  runs: Rows3,
+  projects: Gauge,
+  webhooks: Bell,
+  systemMonitor: Shield,
+  pendingProposals: Inbox,
+  users: UsersRound,
+}
 
 export function AppSidebar() {
+  const roles = useAuthStore((s) => s.roles)
   const isAdmin = useAuthStore(selectIsAdmin)
-  const isEditor = useAuthStore(selectIsEditor)
+  const { pathname } = useLocation()
+  const { setOpenMobile } = useSidebar()
 
   const { data: configResp } = useQuery({
     queryKey: ['config'],
     queryFn: getConfig,
     enabled: isAdmin,
   })
-  const configData = configResp?.data
+
+  const groups = getSidebarGroups({
+    roles,
+    capabilities: { mcpEnabled: configResp?.data.mcp_enabled },
+  })
+  const activeDestination = getActiveDestination(pathname)
 
   return (
     <Sidebar collapsible="icon" className="h-full">
       <SidebarContent>
-        {/* Home */}
-        <SidebarGroup>
-          <SidebarGroupLabel>Home</SidebarGroupLabel>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Runs">
-                <NavLink to="/" end>
-                  <Rows3 />
-                  <span>Runs</span>
-                </NavLink>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Projects">
-                <NavLink to="/projects">
-                  <Gauge />
-                  <span>Projects</span>
-                </NavLink>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarGroup>
-
-        {/* Administration — anchored to bottom */}
-        <SidebarGroup className="mt-auto">
-          <SidebarGroupLabel>Administration</SidebarGroupLabel>
-          <SidebarMenu>
-            {isAdmin && (
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="System Monitor">
-                  <NavLink to="/admin">
-                    <Shield />
-                    <span>System Monitor</span>
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )}
-            {isAdmin && configData?.mcp_enabled && (
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Pending Proposals">
-                  <NavLink to="/admin/proposals">
-                    <Inbox />
-                    <span>Pending Proposals</span>
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )}
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="API Keys">
-                <NavLink to="/settings/api-keys">
-                  <KeyRound />
-                  <span>API Keys</span>
-                </NavLink>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            {isAdmin && (
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Users">
-                  <NavLink to="/settings/users">
-                    <UsersRound />
-                    <span>Users</span>
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )}
-            {isEditor && (
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Webhooks">
-                  <NavLink to="/settings/webhooks">
-                    <Bell />
-                    <span>Webhooks</span>
-                  </NavLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )}
-          </SidebarMenu>
-        </SidebarGroup>
+        {groups.map((group) => (
+          <SidebarGroup
+            key={group.id}
+            className={group.id === 'administration' ? 'mt-auto' : undefined}
+          >
+            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarMenu>
+              {group.items.map((route) => {
+                const Icon = ROUTE_ICONS[route.id]
+                // NavLink derives aria-current from its own match and cannot be told it is
+                // current; the active destination also covers nested routes, so Link it is.
+                const isActive =
+                  activeDestination !== null && activeDestination === route.activeDestination
+                return (
+                  <SidebarMenuItem key={route.id}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isActive}
+                      tooltip={route.sidebarLabel ?? undefined}
+                    >
+                      <Link
+                        to={route.pattern}
+                        aria-current={isActive ? 'page' : undefined}
+                        onClick={() => setOpenMobile(false)}
+                      >
+                        {Icon && <Icon />}
+                        <span>{route.sidebarLabel}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
+              })}
+            </SidebarMenu>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
       <SidebarFooter>
         <p className="text-fact px-2 py-1 text-xs">v{env.appVersion}</p>
