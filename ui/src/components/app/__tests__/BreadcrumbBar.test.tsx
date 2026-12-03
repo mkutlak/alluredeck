@@ -66,6 +66,40 @@ describe('BreadcrumbBar', () => {
     expect(screen.getAllByTestId('breadcrumb-skeleton').length).toBeGreaterThan(0)
   })
 
+  it('resolves the project from the decoded slug in the URL', () => {
+    renderAt('/projects/caf%C3%A9', {})
+    expect(useProjectFromParam).toHaveBeenCalledWith('café')
+  })
+
+  // Two children share the slug "web"; the trail must follow parent_id, not the slug.
+  it.each([
+    { id: 12, parent: 'webshop', parentId: 3 },
+    { id: 22, parent: 'bank', parentId: 4 },
+  ])(
+    'names the parent of child $id and links both crumbs by numeric id',
+    ({ id, parent, parentId }) => {
+      const shop: ProjectEntry = { project_id: 3, slug: 'webshop', children: [12] }
+      const bank: ProjectEntry = { project_id: 4, slug: 'bank', children: [22] }
+      const webOfShop: ProjectEntry = { project_id: 12, slug: 'web', parent_id: 3 }
+      const webOfBank: ProjectEntry = { project_id: 22, slug: 'web', parent_id: 4 }
+      renderAt(`/projects/${id}`, {
+        project: id === 12 ? webOfShop : webOfBank,
+        projects: [shop, bank, webOfShop, webOfBank],
+      })
+
+      const nav = screen.getByRole('navigation', { name: 'Breadcrumb' })
+      expect(
+        within(nav)
+          .getAllByRole('link')
+          .map((a) => [a.textContent, a.getAttribute('href')]),
+      ).toEqual([
+        ['Projects', '/projects'],
+        [parent, `/projects/${parentId}`],
+        ['web', `/projects/${id}`],
+      ])
+    },
+  )
+
   it('shows skeleton placeholders on the run page while the group loads', () => {
     renderAt('/runs/10/48213', { isLoading: true })
     expect(screen.getAllByTestId('breadcrumb-skeleton').length).toBeGreaterThan(0)

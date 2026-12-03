@@ -294,7 +294,7 @@ const matchableRoutes = ROUTE_IDS.filter((id) => id !== 'notFound').map((id) => 
 export function matchRoute(pathname: string): RouteMatch {
   for (const routeDefinition of matchableRoutes) {
     const match = matchPath({ path: routeDefinition.pattern, end: true }, pathname)
-    if (match) return { route: routeDefinition, params: match.params }
+    if (match) return { route: routeDefinition, params: decodeParams(match.params) }
   }
 
   return { route: ROUTES.notFound, params: {} }
@@ -456,7 +456,7 @@ function projectBreadcrumbs(
 
   const section = virtualSection(matched.route.projectSection)
   if (section && section.label !== matched.route.breadcrumbLabel) {
-    const projectId = project?.project_id ?? matched.params.id
+    const projectId = project?.project_id ?? encodeURIComponent(matched.params.id ?? '')
     descriptors.push({
       label: section.label,
       href: `/projects/${projectId}/${section.path}`,
@@ -474,12 +474,19 @@ function projectBreadcrumbs(
 // The report and trace pages name what they show; other routes use their fixed label.
 function currentLabel({ route: routeDefinition, params }: RouteMatch): string {
   if (routeDefinition.id === 'projectReport' && params.reportId) return `Report #${params.reportId}`
-  if (routeDefinition.id === 'projectTrace' && params.source) return decodeParam(params.source)
+  if (routeDefinition.id === 'projectTrace' && params.source) return params.source
   return routeDefinition.breadcrumbLabel
 }
 
 // matchPath returns raw path segments; the router's useParams returns them decoded.
-function decodeParam(value: string): string {
+function decodeParams(
+  params: Readonly<Record<string, string | undefined>>,
+): Record<string, string | undefined> {
+  return Object.fromEntries(Object.entries(params).map(([key, value]) => [key, decodeParam(value)]))
+}
+
+function decodeParam(value: string | undefined): string | undefined {
+  if (value === undefined) return value
   try {
     return decodeURIComponent(value)
   } catch {
@@ -493,8 +500,13 @@ function runBreadcrumbs(matched: RouteMatch, context: ProjectRouteContext): Brea
     { label: ROUTES.runs.breadcrumbLabel, href: '/', routeId: 'runs', current: false },
     context.project
       ? projectDescriptor(context.project, false)
-      : { label: groupId, href: `/projects/${groupId}`, routeId: 'projectIndex', current: false },
-    { label: runLabel(decodeParam(matched.params.runKey ?? '')), routeId: 'run', current: true },
+      : {
+          label: groupId,
+          href: `/projects/${encodeURIComponent(groupId)}`,
+          routeId: 'projectIndex',
+          current: false,
+        },
+    { label: runLabel(matched.params.runKey ?? ''), routeId: 'run', current: true },
   ]
 }
 

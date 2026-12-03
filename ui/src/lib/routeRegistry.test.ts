@@ -297,6 +297,20 @@ describe('route registry', () => {
     expect(trail('/runs/7/gh%2Frun%207')).toContain('gh/run 7')
   })
 
+  it('decodes route params like useParams and keeps a malformed escape as written', () => {
+    expect(matchRoute('/projects/caf%C3%A9').params.id).toBe('café')
+    expect(matchRoute('/projects/bad%E0%A4%A').params.id).toBe('bad%E0%A4%A')
+  })
+
+  it('names an unresolved project by its decoded slug and links by the encoded one', () => {
+    expect(trail('/projects/caf%C3%A9/defects')).toEqual([
+      'Projects -> /projects',
+      'café',
+      'Failures -> /projects/caf%C3%A9/defects',
+      'Defects',
+    ])
+  })
+
   it('marks parents as folders, leaf projects as files, and links the virtual section', () => {
     const parent = { project_id: 3, slug: 'webshop', children: [12] } as ProjectEntry
     const child = { project_id: 12, slug: 'webshop-web', parent_id: 3 } as ProjectEntry
@@ -311,20 +325,6 @@ describe('route registry', () => {
       ['Failures', '/projects/12/defects', undefined],
       ['Known Issues', undefined, undefined],
     ])
-  })
-
-  it('names the right parent when two children share a slug', () => {
-    const a = { project_id: 12, slug: 'web', parent_id: 3 } as ProjectEntry
-    const b = { project_id: 22, slug: 'web', parent_id: 4 } as ProjectEntry
-    const shop = { project_id: 3, slug: 'webshop', children: [12] } as ProjectEntry
-    const bank = { project_id: 4, slug: 'bank', children: [22] } as ProjectEntry
-    expect(getBreadcrumbs('/projects/22', { project: b, parentProject: bank })[1]).toMatchObject({
-      label: 'bank',
-      href: '/projects/4',
-    })
-    expect(getBreadcrumbs('/projects/12', { project: a, parentProject: shop })[2]?.href).toBe(
-      '/projects/12',
-    )
   })
 
   it('links Trends to analytics and Artifacts to attachments', () => {
