@@ -87,6 +87,7 @@ describe('the shell', () => {
     await screen.findByRole('navigation', { name: 'Project sections' })
     const names = screen.getAllByRole('navigation').map((nav) => nav.getAttribute('aria-label'))
     expect(names).toContain('Main')
+    expect(names).not.toContain(null)
     expect(new Set(names).size).toBe(names.length)
   })
 })

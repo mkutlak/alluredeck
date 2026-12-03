@@ -1,7 +1,31 @@
-import { render, screen } from '@testing-library/react'
+import { useEffect, useState } from 'react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { useRouteHeadingFocus } from '../useRouteHeadingFocus'
+
+let finishLoading = () => {}
+
+// A page whose heading is replaced, in another parent, once its data arrives. With
+// `headingWhileLoading` off it shows no heading until then, as a lazy page does.
+function SwapPage({ headingWhileLoading }: { headingWhileLoading: boolean }) {
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
+    finishLoading = () => setLoaded(true)
+  }, [])
+  return (
+    <>
+      <button type="button">other</button>
+      {loaded ? (
+        <section>
+          <h1>Page loaded</h1>
+        </section>
+      ) : (
+        <div>{headingWhileLoading ? <h1>Page loading</h1> : <p>loading</p>}</div>
+      )}
+    </>
+  )
+}
 
 function Harness() {
   useRouteHeadingFocus()
@@ -11,9 +35,13 @@ function Harness() {
       <Link to="/b" state={{ keepFocus: true }}>
         keep
       </Link>
+      <Link to="/swap">swap</Link>
+      <Link to="/late">late</Link>
       <Routes>
         <Route path="/a" element={<h1>Page A</h1>} />
         <Route path="/b" element={<h1>Page B</h1>} />
+        <Route path="/swap" element={<SwapPage headingWhileLoading />} />
+        <Route path="/late" element={<SwapPage headingWhileLoading={false} />} />
       </Routes>
     </div>
   )
@@ -44,5 +72,37 @@ describe('useRouteHeadingFocus', () => {
     await userEvent.click(screen.getByRole('link', { name: 'keep' }))
     expect(screen.getByRole('heading', { name: 'Page B' })).not.toHaveFocus()
     expect(screen.getByRole('link', { name: 'keep' })).toHaveFocus()
+  })
+
+  it('moves focus to the new heading when the page replaces the one it focused', async () => {
+    renderHarness()
+    await userEvent.click(screen.getByRole('link', { name: 'swap' }))
+    expect(screen.getByRole('heading', { name: 'Page loading' })).toHaveFocus()
+
+    act(() => finishLoading())
+
+    expect(await screen.findByRole('heading', { name: 'Page loaded' })).toHaveFocus()
+  })
+
+  it('leaves focus on a control the user chose before the heading was replaced', async () => {
+    renderHarness()
+    await userEvent.click(screen.getByRole('link', { name: 'swap' }))
+    await userEvent.click(screen.getByRole('button', { name: 'other' }))
+
+    act(() => finishLoading())
+
+    expect(await screen.findByRole('heading', { name: 'Page loaded' })).not.toHaveFocus()
+    expect(screen.getByRole('button', { name: 'other' })).toHaveFocus()
+  })
+
+  it('leaves focus on a control the user chose while the page had no heading yet', async () => {
+    renderHarness()
+    await userEvent.click(screen.getByRole('link', { name: 'late' }))
+    await userEvent.click(screen.getByRole('button', { name: 'other' }))
+
+    act(() => finishLoading())
+
+    expect(await screen.findByRole('heading', { name: 'Page loaded' })).not.toHaveFocus()
+    expect(screen.getByRole('button', { name: 'other' })).toHaveFocus()
   })
 })

@@ -7,18 +7,12 @@ function keepsFocus(state: unknown): boolean {
   )
 }
 
-function focusHeading(): boolean {
-  const heading = document.querySelector<HTMLElement>('#main-content h1')
-  if (!heading) return false
-  heading.tabIndex = -1
-  heading.focus({ preventScroll: true })
-  return true
-}
-
 /**
  * After a navigation to another path, moves focus to the page heading so a keyboard or
- * screen reader user starts at the top of the new page. A lazy page has no heading yet,
- * so wait for it; the next navigation stops the wait.
+ * screen reader user starts at the top of the new page. A lazy page has no heading yet, and
+ * a page may replace its heading once its data arrives, so keep watching until the next
+ * navigation. Focus moves only while it sits on the page body or on the element it was on:
+ * a control the user has chosen since keeps it.
  */
 export function useRouteHeadingFocus(): void {
   const location = useLocation()
@@ -29,13 +23,26 @@ export function useRouteHeadingFocus(): void {
   useEffect(() => {
     if (previousPathname.current === pathname) return
     previousPathname.current = pathname
-    if (keepsFocus(state) || focusHeading()) return
+    if (keepsFocus(state)) return
 
     const main = document.getElementById('main-content')
     if (!main) return
-    const observer = new MutationObserver(() => {
-      if (focusHeading()) observer.disconnect()
-    })
+    let focusHolder = document.activeElement
+    let focused: HTMLElement | null = null
+
+    const focusHeading = () => {
+      if (focused?.isConnected) return
+      const active = document.activeElement
+      if (active !== document.body && active !== focusHolder) return
+      focused = main.querySelector('h1')
+      if (!focused) return
+      focused.tabIndex = -1
+      focused.focus({ preventScroll: true })
+      focusHolder = focused
+    }
+
+    focusHeading()
+    const observer = new MutationObserver(focusHeading)
     observer.observe(main, { childList: true, subtree: true })
     return () => observer.disconnect()
   }, [pathname, state])

@@ -362,7 +362,7 @@ interface TabBarProps {
 function TabBar({ active, onChange }: TabBarProps) {
   return (
     <div className="border-b">
-      <nav className="-mb-px flex gap-4">
+      <nav aria-label="Proposal type" className="-mb-px flex gap-4">
         {TABS.map(({ id, label }) => (
           <button
             key={id}
