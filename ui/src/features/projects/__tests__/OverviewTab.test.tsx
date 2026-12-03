@@ -1,11 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { renderWithProviders } from '@/test/render'
 import { OverviewTab } from '../OverviewTab'
 import * as reportsApi from '@/api/reports'
-import * as branchesApi from '@/api/branches'
 import * as projectsApi from '@/api/projects'
 import { useAuthStore } from '@/store/auth'
 import { useUIStore } from '@/store/ui'
@@ -179,61 +178,4 @@ describe('OverviewTab', () => {
     expect(checkbox('41')).not.toBeChecked()
     expect(checkbox('40')).not.toBeChecked()
   })
-
-  // The API prepends the "latest" alias unfiltered by branch, so the header chips
-  // come from a separate 1-entry branch-filtered query to agree with the table.
-  // Regression (d66811e): the stored branch is shared across projects, so one this
-  // project lacks must neither filter its history nor show a Branch chip.
-  it.each([
-    { stored: 'main', branch: 'main' },
-    { stored: 'missing-branch', branch: undefined },
-  ])(
-    'derives header chips from the branch-filtered newest build (stored branch $stored)',
-    async ({ stored, branch }) => {
-      useUIStore.setState({ selectedBranch: stored })
-      vi.mocked(branchesApi.fetchBranches).mockResolvedValue([
-        {
-          id: 1,
-          project_id: 1,
-          name: 'main',
-          is_default: true,
-          created_at: '2024-01-01T00:00:00Z',
-        },
-      ])
-      vi.mocked(reportsApi.fetchReportHistory).mockImplementation((_pid, _page, perPage) =>
-        Promise.resolve(
-          perPage === 1
-            ? makePaginated([makeReport('42', false, 10, 10)], {
-                page: 1,
-                per_page: 1,
-                total: 5,
-                total_pages: 5,
-              })
-            : makePaginated([makeReport('latest', true, 1, 10), makeReport('41', false, 5, 10)], {
-                page: 1,
-                per_page: 20,
-                total: 1,
-                total_pages: 1,
-              }),
-        ),
-      )
-      renderTab()
-
-      // The effective branch is resolved against the project's branch list.
-      await waitFor(() =>
-        expect(screen.getByRole('combobox', { name: /filter by branch/i })).toBeEnabled(),
-      )
-      await waitFor(() => {
-        const chipRow = within(screen.getByText(/pass rate: 100%/i).parentElement!)
-        expect(chipRow.queryByText(/^Branch:/)?.textContent).toBe(branch && `Branch: ${branch}`)
-      })
-      expect(screen.queryByText(/pass rate: (10|50)%/i)).not.toBeInTheDocument()
-      expect(reportsApi.fetchReportHistory).toHaveBeenLastCalledWith(
-        'test-project',
-        1,
-        expect.any(Number),
-        branch,
-      )
-    },
-  )
 })

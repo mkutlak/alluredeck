@@ -21,8 +21,14 @@ export function useProjectFromParam(param: string | undefined): {
   projects: readonly ProjectEntry[] | undefined
   isLoading: boolean
   error: unknown
+  refetch: () => void
 } {
-  const { data, isLoading: listLoading, error: listError } = useQuery(projectIndexOptions())
+  const {
+    data,
+    isLoading: listLoading,
+    error: listError,
+    refetch: refetchList,
+  } = useQuery(projectIndexOptions())
   const projects = data?.data
   const projectFromList = resolveProjectFromParam(param, projects)
 
@@ -31,6 +37,7 @@ export function useProjectFromParam(param: string | undefined): {
     data: singleData,
     isPending: singlePending,
     error: singleError,
+    refetch: refetchSingle,
   } = useQuery({
     queryKey: ['project', param],
     queryFn: () => getProject(param!),
@@ -42,5 +49,10 @@ export function useProjectFromParam(param: string | undefined): {
   const isLoading = listLoading || (shouldFetchSingle && singlePending)
   const error = projectFromList ? null : (singleError ?? listError)
 
-  return { project, projects, isLoading, error }
+  const refetch = () => {
+    void refetchList()
+    void refetchSingle()
+  }
+
+  return { project, projects, isLoading, error, refetch }
 }

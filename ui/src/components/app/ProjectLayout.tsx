@@ -3,27 +3,26 @@ import { env } from '@/lib/env'
 import { useProjectFromParam } from '@/lib/resolveProject'
 import { formatProjectLabel } from '@/lib/projectLabel'
 import { projectNavItems } from '@/lib/projectNav'
+import { getRouteTitle } from '@/lib/routeRegistry'
 import { useDocumentTitle } from '@/lib/useDocumentTitle'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PageHeader } from '@/components/app/PageHeader'
 import { TabsNav } from '@/components/ui/tabs-nav'
 import { ProjectActionsMenu } from '@/components/app/ProjectActionsMenu'
+import { ProjectSummaryChips } from '@/features/projects/ProjectSummaryChips'
 
 export function ProjectLayout() {
   const { id: projectId } = useParams<{ id: string }>()
   const { project, projects, isLoading } = useProjectFromParam(projectId)
   const { pathname } = useLocation()
 
-  const navItems = projectNavItems(project)
-  // The tab is what follows /projects/:id. Compared by path segment: the URL may name the
-  // project by a percent-encoded slug, the tabs by id. Routes ignore case and trailing
-  // slashes, so this does too.
-  const afterProject = (path: string) =>
-    path.replace(/\/+$/, '').split('/').slice(3).join('/').toLowerCase()
-  const tab = navItems.find((item) => afterProject(item.to) === afterProject(pathname))
+  const parentProject = project?.parent_id
+    ? projects?.find((p) => p.project_id === project.parent_id)
+    : undefined
+  // The one place a project route sets the tab title; the pages below do not.
   useDocumentTitle(
-    project && tab
-      ? `${tab.label} · ${formatProjectLabel(project, projects)} — ${env.appTitle}`
+    project
+      ? `${getRouteTitle(pathname, { project, parentProject })} · ${formatProjectLabel(project, projects)} — ${env.appTitle}`
       : undefined,
   )
 
@@ -38,9 +37,7 @@ export function ProjectLayout() {
 
   if (!project) return null
 
-  const parentProject = project.parent_id
-    ? projects?.find((p) => p.project_id === project.parent_id)
-    : undefined
+  const isParentProject = (project.children?.length ?? 0) > 0
 
   return (
     <div className="space-y-6">
@@ -60,8 +57,9 @@ export function ProjectLayout() {
             </span>
           ) : undefined
         }
+        meta={isParentProject ? undefined : <ProjectSummaryChips projectId={project.project_id} />}
         actions={<ProjectActionsMenu />}
-        toolbar={<TabsNav items={navItems} aria-label="Project sections" />}
+        toolbar={<TabsNav items={projectNavItems(project)} aria-label="Project sections" />}
       />
 
       <Outlet />

@@ -25,6 +25,7 @@ function renderAt(path: string, resolved: Partial<ReturnType<typeof useProjectFr
     projects: [parent, child],
     isLoading: false,
     error: null,
+    refetch: vi.fn(),
     ...resolved,
   })
   return render(

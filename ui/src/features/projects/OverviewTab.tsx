@@ -8,7 +8,7 @@ import { extractErrorMessage } from '@/api/client'
 import { invalidateProjectQueries, queryKeys } from '@/lib/query-keys'
 import { useAuthStore, selectIsAdmin, selectIsEditor } from '@/store/auth'
 import { useUIStore } from '@/store/ui'
-import { formatDuration, formatPassRate } from '@/lib/utils'
+import { formatDuration } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -28,14 +28,11 @@ import { EnvironmentCard } from '@/features/projects/EnvironmentCard'
 import { CategoriesCard } from '@/features/projects/CategoriesCard'
 import { FlakyTestsCard } from '@/features/projects/FlakyTestsCard'
 import { PipelineRunsTab } from '@/features/pipeline'
-import { Badge } from '@/components/ui/badge'
-import { getPassRateBadgeClass } from '@/lib/status-colors'
 import { formatProjectLabel } from '@/lib/projectLabel'
 import { useProjectFromParam } from '@/lib/resolveProject'
 import { ReportHistoryTable } from './ReportHistoryTable'
 import { ReportPagination } from './ReportPagination'
 import {
-  deriveHeaderChips,
   resolveEffectiveBranch,
   splitReportHistory,
   toggleCompareSelection,
@@ -90,16 +87,6 @@ export function OverviewTab() {
     placeholderData: keepPreviousData,
   })
 
-  // Header stat chips must reflect the branch filter, so derive them from the
-  // newest branch-filtered NUMBERED build (1-entry query) instead of the
-  // "latest" alias, which the API prepends unfiltered by branch.
-  const { data: chipHistoryData } = useQuery({
-    queryKey: queryKeys.reportHistory(projectId ?? '', 1, effectiveBranch, 1),
-    queryFn: () => fetchReportHistory(projectId ?? '', 1, 1, effectiveBranch),
-    enabled: !!projectId,
-    staleTime: 10_000,
-  })
-
   const deleteMutation = useMutation({
     mutationFn: (reportId: string) => deleteReport(projectId ?? '', reportId),
     onSuccess: (_, reportId) => {
@@ -122,13 +109,7 @@ export function OverviewTab() {
   const reports = useMemo(() => historyData?.data.reports ?? [], [historyData])
   const { latest, tableReports } = useMemo(() => splitReportHistory(reports), [reports])
 
-  const { chipLatest, passRate } = useMemo(
-    () => deriveHeaderChips(chipHistoryData?.data.reports ?? []),
-    [chipHistoryData],
-  )
-
   const pagination = historyData?.pagination
-  const stat = chipLatest?.statistic
 
   if (!projectId) return null
 
@@ -168,39 +149,6 @@ export function OverviewTab() {
 
   return (
     <div className="space-y-6" data-testid="project-overview">
-      {/* Stat chips */}
-      {stat && passRate != null ? (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge
-            variant={passRate >= 90 ? 'default' : passRate >= 70 ? 'secondary' : 'destructive'}
-            className={getPassRateBadgeClass(passRate)}
-          >
-            Pass rate: {formatPassRate(stat.passed, stat.total, stat.skipped)}
-          </Badge>
-          <Badge variant="outline">Tests: {stat.total}</Badge>
-          {stat.failed + stat.broken > 0 && (
-            <Badge variant="destructive">Failed: {stat.failed + stat.broken}</Badge>
-          )}
-          {chipLatest?.duration_ms != null && (
-            <Badge variant="outline">Last duration: {formatDuration(chipLatest.duration_ms)}</Badge>
-          )}
-          {chipLatest?.generated_at && (
-            <Badge variant="outline">
-              Last run:{' '}
-              {new Date(chipLatest.generated_at).toLocaleDateString('en-US', {
-                month: 'short',
-                day: '2-digit',
-              })}
-            </Badge>
-          )}
-          {effectiveBranch && <Badge variant="outline">Branch: {effectiveBranch}</Badge>}
-        </div>
-      ) : !isLoading ? (
-        <div>
-          <Badge variant="secondary">No builds</Badge>
-        </div>
-      ) : null}
-
       {/* Environment & Categories & Flaky Tests — G1/G2/A1 */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 [&:empty]:hidden">
         <EnvironmentCard projectId={projectId} />

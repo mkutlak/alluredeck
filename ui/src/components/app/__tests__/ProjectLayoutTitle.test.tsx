@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { vi } from 'vitest'
 import { renderWithProviders } from '@/test/render'
+import { env } from '@/lib/env'
 import { ProjectLayout } from '../ProjectLayout'
 
 vi.mock('@/api/projects', () => ({
@@ -11,10 +12,15 @@ vi.mock('@/api/projects', () => ({
       { project_id: 3, slug: 'solo-project', display_name: 'Solo Project', children: [] },
       { project_id: 4, slug: 'my project', display_name: 'Spaced', children: [] },
       { project_id: 5, slug: 'café', display_name: 'Cafe', children: [] },
+      { project_id: 11, slug: 'webshop', children: [12] },
+      { project_id: 12, slug: 'webshop-web', parent_id: 11 },
     ],
     metadata: { message: 'ok' },
   }),
 }))
+
+// The title is under test, not the chips' requests.
+vi.mock('@/features/projects/ProjectSummaryChips', () => ({ ProjectSummaryChips: () => null }))
 
 beforeEach(() => {
   document.title = 'AllureDeck'
@@ -26,7 +32,7 @@ function renderLayoutAt(path: string) {
       <Route path="/projects/:id" element={<ProjectLayout />}>
         <Route index element={null} />
         <Route path="analytics" element={null} />
-        <Route path="reports/:reportId" element={null} />
+        <Route path="compare" element={null} />
       </Route>
     </Routes>,
     { route: path },
@@ -53,10 +59,10 @@ describe('ProjectLayout document title', () => {
     expect(document.title).toBe('AllureDeck')
   })
 
-  // Not a tab: the layout leaves the title to the page.
-  it('leaves the title alone on a page below a tab', async () => {
-    renderLayoutAt('/projects/3/reports/5')
-    await screen.findByRole('heading', { level: 1 })
-    expect(document.title).toBe('AllureDeck')
+  it('titles a contextual page from the registry', async () => {
+    renderLayoutAt('/projects/12/compare')
+    await waitFor(() =>
+      expect(document.title).toBe(`Build Comparison · webshop/webshop-web — ${env.appTitle}`),
+    )
   })
 })

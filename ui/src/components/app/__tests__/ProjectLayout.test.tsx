@@ -21,6 +21,10 @@ vi.mock('@/api/projects', () => ({
   }),
 }))
 
+vi.mock('@/features/projects/ProjectSummaryChips', () => ({
+  ProjectSummaryChips: ({ projectId }: { projectId: number }) => <p>{`chips for ${projectId}`}</p>,
+}))
+
 function renderLayout(path: string) {
   return renderWithProviders(
     <Routes>
@@ -45,6 +49,17 @@ describe('ProjectLayout', () => {
       '/projects/3/analytics',
     )
     expect(screen.getByTestId('outlet-content')).toBeInTheDocument()
+  })
+
+  // The chips describe one project's newest build; a parent has none of its own.
+  it('shows the summary chips by numeric id for a project without children, not for a parent', async () => {
+    const solo = renderLayout('/projects/solo-project')
+    expect(await screen.findByText('chips for 3')).toBeInTheDocument()
+    solo.unmount()
+
+    renderLayout('/projects/1')
+    expect(await screen.findByRole('heading', { name: 'Parent Project' })).toBeInTheDocument()
+    expect(screen.queryByText(/chips for/)).not.toBeInTheDocument()
   })
 
   it('renders "Part of: <parent>" subtitle for a child project, linking by numeric id', async () => {

@@ -6,6 +6,7 @@ import { Layout } from '@/components/app/Layout'
 import { ErrorBoundary } from '@/components/app/ErrorBoundary'
 import { ProjectGuard } from '@/components/app/ProjectGuard'
 import { ProjectLayout } from '@/components/app/ProjectLayout'
+import { RecoveryState } from '@/components/app/RecoveryState'
 import { getRouterPath } from '@/lib/routeRegistry'
 
 const DashboardPage = lazy(() =>
@@ -75,13 +76,14 @@ function PageLoader() {
   )
 }
 
-function NotFound() {
+// Inside a project the header above already holds the h1, so there it passes as="h2".
+function NotFound({ as }: { as?: 'h2' }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 py-24 text-center">
-      <p className="text-muted-foreground/30 text-6xl font-bold">404</p>
-      <p className="text-lg font-medium">Page not found</p>
-      <p className="text-muted-foreground text-sm">The page you're looking for doesn't exist.</p>
-    </div>
+    <RecoveryState
+      as={as}
+      title="Page not found"
+      description="The page you're looking for doesn't exist."
+    />
   )
 }
 
@@ -172,47 +174,48 @@ export function AppRoutes() {
                   </Suspense>
                 }
               />
+              <Route
+                path={getRouterPath('buildDefects', 'projectIndex')}
+                element={
+                  <Suspense fallback={<PageLoader />}>
+                    <BuildDefectsView />
+                  </Suspense>
+                }
+              />
+              <Route
+                path={getRouterPath('projectCompare', 'projectIndex')}
+                element={
+                  <Suspense fallback={<PageLoader />}>
+                    <ComparePage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path={getRouterPath('projectTests', 'projectIndex')}
+                element={
+                  <Suspense fallback={<PageLoader />}>
+                    <TestHistoryPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path={getRouterPath('projectReport', 'projectIndex')}
+                element={
+                  <Suspense fallback={<PageLoader />}>
+                    <ReportViewerPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path={getRouterPath('projectTrace', 'projectIndex')}
+                element={
+                  <Suspense fallback={<PageLoader />}>
+                    <TraceViewerPage />
+                  </Suspense>
+                }
+              />
+              <Route path="*" element={<NotFound as="h2" />} />
             </Route>
-            <Route
-              path={getRouterPath('buildDefects', 'projectIndex')}
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <BuildDefectsView />
-                </Suspense>
-              }
-            />
-            <Route
-              path={getRouterPath('projectCompare', 'projectIndex')}
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <ComparePage />
-                </Suspense>
-              }
-            />
-            <Route
-              path={getRouterPath('projectTests', 'projectIndex')}
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <TestHistoryPage />
-                </Suspense>
-              }
-            />
-            <Route
-              path={getRouterPath('projectReport', 'projectIndex')}
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <ReportViewerPage />
-                </Suspense>
-              }
-            />
-            <Route
-              path={getRouterPath('projectTrace', 'projectIndex')}
-              element={
-                <Suspense fallback={<PageLoader />}>
-                  <TraceViewerPage />
-                </Suspense>
-              }
-            />
           </Route>
           <Route
             path={getRouterPath('systemMonitor')}
