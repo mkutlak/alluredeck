@@ -107,7 +107,7 @@ export function AppRoutes() {
             }
           />
           <Route
-            path="runs/:groupId/:runKey"
+            path={getRouterPath('run')}
             element={
               <Suspense fallback={<PageLoader />}>
                 <RunPage />

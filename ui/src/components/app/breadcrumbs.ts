@@ -1,4 +1,5 @@
 import { formatProjectLabel } from '@/lib/projectLabel'
+import { runLabel } from '@/lib/routeRegistry'
 import type { ProjectEntry } from '@/types/api'
 
 // Derive tab label + href from a pathname segment
@@ -28,13 +29,6 @@ export interface BreadcrumbParams {
   /** The run page, /runs/:groupId/:runKey. */
   groupId?: string
   runKey?: string
-}
-
-// A run key is the pipeline ID, else the commit SHA; the page shows a SHA as its
-// first 7 characters. Hex with a letter, 12+ long, is a SHA: pipeline IDs are numbers
-// or carry dashes (UUIDs), and a 40-character SHA without a letter is about 1 in 10^8.
-function runLabel(runKey: string): string {
-  return /^[0-9a-f]{12,}$/i.test(runKey) && /[a-f]/i.test(runKey) ? runKey.slice(0, 7) : runKey
 }
 
 export interface ResolvedProject {

@@ -9,6 +9,7 @@ import {
   getVisibleRoutes,
   isRouteVisible,
   matchRoute,
+  runLabel,
   type RouteId,
 } from './routeRegistry'
 
@@ -30,6 +31,7 @@ describe('route registry', () => {
   it('matches every authenticated route pattern and dynamic parameter', () => {
     const cases: Array<[string, RouteId, Record<string, string>]> = [
       ['/', 'runs', {}],
+      ['/runs/7/abc1234def5678', 'run', { groupId: '7', runKey: 'abc1234def5678' }],
       ['/projects', 'projects', {}],
       ['/projects/20', 'projectIndex', { id: '20' }],
       ['/projects/api-tests', 'projectIndex', { id: 'api-tests' }],
@@ -61,6 +63,7 @@ describe('route registry', () => {
     expect(matchRoute('/').route.id).toBe('runs')
     expect(matchRoute('/unexpected').route.id).toBe('notFound')
     expect(matchRoute('/runs').route.id).toBe('notFound')
+    expect(matchRoute('/runs/7').route.id).toBe('notFound')
   })
 
   it('contains the complete route metadata contract', () => {
@@ -115,6 +118,7 @@ describe('route registry', () => {
   it('keeps Projects active throughout project routes without overlapping global destinations', () => {
     const cases: Array<[string, string | null]> = [
       ['/', 'runs'],
+      ['/runs/7/abc1234def5678', 'runs'],
       ['/projects', 'projects'],
       ['/projects/20', 'projects'],
       ['/projects/20/known-issues', 'projects'],
@@ -195,11 +199,60 @@ describe('route registry', () => {
 
   it('provides the exact relative paths consumed by the router', () => {
     expect(getRouterPath('projects')).toBe('projects')
+    expect(getRouterPath('run')).toBe('runs/:groupId/:runKey')
     expect(getRouterPath('projectIndex')).toBe('projects/:id')
     expect(getRouterPath('projectAnalytics', 'projectIndex')).toBe('analytics')
     expect(getRouterPath('buildDefects', 'projectIndex')).toBe('builds/:buildId/defects')
     expect(getRouterPath('pendingProposals')).toBe('admin/proposals')
     expect(getRouterPath('dashboardRedirect')).toBe('dashboard')
     expect(getRouterPath('notFound')).toBe('*')
+  })
+
+  it('titles the run page and gives it no sidebar entry', () => {
+    expect(ROUTES.run.sidebarLabel).toBeNull()
+    expect(ROUTES.run.mobileLabel).toBe('Runs')
+    expect(getRouteTitle('/runs/7/abc1234def5678')).toBe('Run')
+  })
+
+  it('labels the compare and tests routes as their tabs are labelled', () => {
+    expect(ROUTES.projectCompare).toMatchObject({
+      title: 'Build Comparison',
+      breadcrumbLabel: 'Build Comparison',
+    })
+    expect(ROUTES.projectTests).toMatchObject({ title: 'Tests', breadcrumbLabel: 'Tests' })
+  })
+
+  it('matches the run page and keeps Runs active', () => {
+    const match = matchRoute('/runs/7/abc1234def5678')
+    expect(match.route.id).toBe('run')
+    expect(match.params).toEqual({ groupId: '7', runKey: 'abc1234def5678' })
+    expect(getActiveDestination('/runs/7/abc1234def5678')).toBe('runs')
+    expect(getRouterPath('run')).toBe('runs/:groupId/:runKey')
+  })
+
+  it('builds the run trail from the group project', () => {
+    const group: ProjectEntry = { project_id: 7, slug: 'webshop', children: [8] }
+    expect(getBreadcrumbs('/runs/7/abc1234def5678', { project: group })).toMatchObject([
+      { label: 'Runs', href: '/', current: false },
+      { label: 'webshop', href: '/projects/7', current: false },
+      { label: 'abc1234', current: true },
+    ])
+  })
+
+  it('falls back to the group id when the group does not resolve', () => {
+    expect(getBreadcrumbs('/runs/7/4711')).toMatchObject([
+      { label: 'Runs' },
+      { label: '7', href: '/projects/7' },
+      { label: '4711', current: true },
+    ])
+  })
+
+  it('shortens a commit SHA run key and keeps every other key whole', () => {
+    expect(runLabel('abc1234def5678')).toBe('abc1234')
+    expect(runLabel('0123456789abcdef0123456789abcdef01234567')).toBe('0123456')
+    expect(runLabel('123456789012')).toBe('123456789012')
+    expect(runLabel('4711')).toBe('4711')
+    expect(runLabel('6f1c-4d2a-9b7e')).toBe('6f1c-4d2a-9b7e')
+    expect(runLabel('gh/run 7')).toBe('gh/run 7')
   })
 })

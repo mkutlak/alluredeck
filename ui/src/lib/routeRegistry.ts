@@ -4,6 +4,7 @@ import type { ProjectEntry } from '@/types/api'
 
 export const ROUTE_IDS = [
   'runs',
+  'run',
   'projects',
   'projectIndex',
   'projectAnalytics',
@@ -97,6 +98,15 @@ export const ROUTES = {
     activeDestination: 'runs',
     mobileLabel: 'Runs',
   }),
+  run: route({
+    id: 'run',
+    pattern: '/runs/:groupId/:runKey',
+    title: 'Run',
+    breadcrumbLabel: 'Run',
+    breadcrumbParent: 'runs',
+    activeDestination: 'runs',
+    mobileLabel: 'Runs',
+  }),
   projects: route({
     id: 'projects',
     pattern: '/projects',
@@ -167,15 +177,15 @@ export const ROUTES = {
   projectCompare: projectRoute({
     id: 'projectCompare',
     pattern: '/projects/:id/compare',
-    title: 'Compare',
-    breadcrumbLabel: 'Compare',
+    title: 'Build Comparison',
+    breadcrumbLabel: 'Build Comparison',
     breadcrumbParent: 'projectIndex',
     projectSection: 'overview',
   }),
   projectTests: projectRoute({
     id: 'projectTests',
     pattern: '/projects/:id/tests',
-    title: 'Test History',
+    title: 'Tests',
     breadcrumbLabel: 'Tests',
     breadcrumbParent: 'projectIndex',
     projectSection: 'overview',
@@ -338,6 +348,8 @@ export function getBreadcrumbs(
     return projectBreadcrumbs(matched, context)
   }
 
+  if (routeDefinition.id === 'run') return runBreadcrumbs(matched, context)
+
   const descriptors: BreadcrumbDescriptor[] = []
   if (
     routeDefinition.breadcrumbParent === 'Administration' ||
@@ -401,6 +413,13 @@ function hasMinimumRole(roles: readonly Role[], minimumRole: Role): boolean {
   return roles.some((role) => roleRank[role] >= roleRank[minimumRole])
 }
 
+// A run key is the pipeline ID, else the commit SHA; the page shows a SHA as its
+// first 7 characters. Hex with a letter, 12+ long, is a SHA: pipeline IDs are numbers
+// or carry dashes (UUIDs), and a 40-character SHA without a letter is about 1 in 10^8.
+export function runLabel(runKey: string): string {
+  return /^[0-9a-f]{12,}$/i.test(runKey) && /[a-f]/i.test(runKey) ? runKey.slice(0, 7) : runKey
+}
+
 function isParentProject(project: ProjectEntry | undefined): boolean {
   return (project?.children?.length ?? 0) > 0
 }
@@ -444,6 +463,17 @@ function projectBreadcrumbs(
     current: true,
   })
   return descriptors
+}
+
+function runBreadcrumbs(matched: RouteMatch, context: ProjectRouteContext): BreadcrumbDescriptor[] {
+  const groupId = matched.params.groupId ?? ''
+  return [
+    { label: ROUTES.runs.breadcrumbLabel, href: '/', routeId: 'runs', current: false },
+    context.project
+      ? projectDescriptor(context.project, false)
+      : { label: groupId, href: `/projects/${groupId}`, routeId: 'projectIndex', current: false },
+    { label: runLabel(matched.params.runKey ?? ''), routeId: 'run', current: true },
+  ]
 }
 
 function projectDescriptor(project: ProjectEntry, current: boolean): BreadcrumbDescriptor {
