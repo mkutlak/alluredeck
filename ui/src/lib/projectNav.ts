@@ -1,3 +1,4 @@
+import type { ProjectSection } from '@/lib/routeRegistry'
 import type { ProjectEntry } from '@/types/api'
 
 export interface NavItem {
@@ -7,47 +8,81 @@ export interface NavItem {
   'data-testid': string
 }
 
-const ALL_NAV_ITEMS: (Omit<NavItem, 'to'> & { path: string })[] = [
-  { label: 'Overview', path: '', end: true, 'data-testid': 'sidebar-nav-overview' },
-  { label: 'Analytics', path: '/analytics', end: false, 'data-testid': 'sidebar-nav-analytics' },
-  { label: 'Defects', path: '/defects', end: false, 'data-testid': 'sidebar-nav-defects' },
-  { label: 'Timeline', path: '/timeline', end: false, 'data-testid': 'sidebar-nav-timeline' },
-  {
-    label: 'Known Issues',
-    path: '/known-issues',
-    end: false,
-    'data-testid': 'sidebar-nav-known-issues',
-  },
-  {
-    label: 'Attachments',
-    path: '/attachments',
-    end: false,
-    'data-testid': 'sidebar-nav-attachments',
-  },
-]
+export interface SectionItem {
+  section: ProjectSection
+  to: string
+  label: string
+  'data-testid': string
+}
 
-// Parents are pure roll-ups: their only view is Pipeline Runs (IA redesign spec,
-// 2026-07-02). Child-scoped tabs — including Analytics and Defects, which the old
-// sidebar still offered on parents — are intentionally hidden here.
-const PARENT_HIDDEN_TABS = ['Analytics', 'Defects', 'Timeline', 'Known Issues', 'Attachments']
+const isParent = (project: ProjectEntry) => (project.children?.length ?? 0) > 0
 
 /**
- * Builds the project sub-navigation for a given project.
- * Parent projects (with children) get only the index entry, relabeled
- * "Pipeline Runs". Leaf/child projects get the full six-item tab set.
+ * The sections of a project's pages. A parent is a pure roll-up (IA redesign spec,
+ * 2026-07-02): its only view is Pipeline Runs. A leaf or child gets four sections.
  */
-export function projectNavItems(project: ProjectEntry | undefined): NavItem[] {
+export function projectSectionItems(project: ProjectEntry | undefined): SectionItem[] {
   if (!project) return []
 
-  const isParent = (project.children?.length ?? 0) > 0
-  const items = isParent
-    ? ALL_NAV_ITEMS.filter((item) => !PARENT_HIDDEN_TABS.includes(item.label))
-    : ALL_NAV_ITEMS
+  const base = `/projects/${project.project_id}`
+  if (isParent(project)) {
+    return [
+      {
+        section: 'pipelineRuns',
+        to: base,
+        label: 'Pipeline Runs',
+        'data-testid': 'sidebar-nav-overview',
+      },
+    ]
+  }
 
-  return items.map(({ label, path, end, 'data-testid': testId }) => ({
+  return [
+    { section: 'overview', to: base, label: 'Overview', 'data-testid': 'sidebar-nav-overview' },
+    {
+      section: 'failures',
+      to: `${base}/defects`,
+      label: 'Failures',
+      'data-testid': 'sidebar-nav-failures',
+    },
+    {
+      section: 'trends',
+      to: `${base}/analytics`,
+      label: 'Trends',
+      'data-testid': 'sidebar-nav-trends',
+    },
+    {
+      section: 'artifacts',
+      to: `${base}/attachments`,
+      label: 'Artifacts',
+      'data-testid': 'sidebar-nav-attachments',
+    },
+  ]
+}
+
+const LOCAL_ITEMS: Partial<
+  Record<ProjectSection, { label: string; path: string; testId: string }[]>
+> = {
+  failures: [
+    { label: 'Defects', path: '/defects', testId: 'sidebar-nav-defects' },
+    { label: 'Known Issues', path: '/known-issues', testId: 'sidebar-nav-known-issues' },
+  ],
+  trends: [
+    { label: 'Analytics', path: '/analytics', testId: 'sidebar-nav-analytics' },
+    { label: 'Timeline', path: '/timeline', testId: 'sidebar-nav-timeline' },
+  ],
+}
+
+/** The pages inside a section that has more than one: Failures and Trends. */
+export function projectLocalItems(
+  project: ProjectEntry | undefined,
+  section: ProjectSection | null,
+): NavItem[] {
+  if (!project || isParent(project) || !section) return []
+
+  return (LOCAL_ITEMS[section] ?? []).map(({ label, path, testId }) => ({
     to: `/projects/${project.project_id}${path}`,
-    label: isParent && label === 'Overview' ? 'Pipeline Runs' : label,
-    end,
+    label,
+    end: false,
     'data-testid': testId,
   }))
 }

@@ -1,15 +1,24 @@
-import { NavLink, Outlet, useLocation, useParams } from 'react-router'
+import { NavLink, Outlet, parsePath, useLocation, useNavigate, useParams } from 'react-router'
 import { env } from '@/lib/env'
-import { useProjectFromParam } from '@/lib/resolveProject'
+import { resolveProjectFromParam, useProjectFromParam } from '@/lib/resolveProject'
 import { formatProjectLabel } from '@/lib/projectLabel'
-import { projectNavItems } from '@/lib/projectNav'
-import { getRouteTitle, matchRoute, type RouteId } from '@/lib/routeRegistry'
+import { projectLocalItems, projectSectionItems } from '@/lib/projectNav'
+import { safeReturnTo } from '@/lib/returnTo'
+import { getProjectSection, getRouteTitle, matchRoute, type RouteId } from '@/lib/routeRegistry'
 import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/store/auth'
 import { useDocumentTitle } from '@/lib/useDocumentTitle'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PageHeader } from '@/components/app/PageHeader'
 import { ReturnLink } from '@/components/app/ReturnLink'
 import { TabsNav } from '@/components/ui/tabs-nav'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { ProjectActionsMenu } from '@/components/app/ProjectActionsMenu'
 import { ProjectSummaryChips } from '@/features/projects/ProjectSummaryChips'
 
@@ -25,7 +34,10 @@ const CONTEXTUAL_ROUTES: readonly RouteId[] = [
 export function ProjectLayout() {
   const { id: projectId } = useParams<{ id: string }>()
   const { project, projects, isLoading } = useProjectFromParam(projectId)
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
+  const navigate = useNavigate()
+  const roles = useAuthStore((s) => s.roles)
 
   const parentProject = project?.parent_id
     ? projects?.find((p) => p.project_id === project.parent_id)
@@ -54,6 +66,20 @@ export function ProjectLayout() {
 
   const isParentProject = (project.children?.length ?? 0) > 0
 
+  const projectContext = { project, parentProject }
+  let section = getProjectSection(pathname, projectContext)
+  if (id === 'projectReport') {
+    // A report belongs to no section of its own: it keeps that of the page that opened it.
+    const origin = parsePath(safeReturnTo(location.state, pathname, { roles }) ?? '').pathname ?? ''
+    const sameProject =
+      resolveProjectFromParam(matchRoute(origin).params.id, projects)?.project_id ===
+      project.project_id
+    section = (sameProject ? getProjectSection(origin, projectContext) : null) ?? 'overview'
+  }
+  const sectionItems = projectSectionItems(project)
+  const currentItem = sectionItems.find((item) => item.section === section)
+  const localItems = projectLocalItems(project, section)
+
   return (
     <div className={fullWidth ? 'flex min-h-0 flex-1 flex-col' : 'space-y-6'}>
       <div className={cn('space-y-3', fullWidth && 'px-6 pt-6 pb-4')}>
@@ -77,7 +103,30 @@ export function ProjectLayout() {
             isParentProject ? undefined : <ProjectSummaryChips projectId={project.project_id} />
           }
           actions={<ProjectActionsMenu />}
-          toolbar={<TabsNav items={projectNavItems(project)} aria-label="Project sections" />}
+          toolbar={
+            <div className="flex flex-col gap-2">
+              <TabsNav
+                className="hidden sm:flex"
+                items={sectionItems.map((item) => ({ ...item, active: item.section === section }))}
+                aria-label="Project sections"
+              />
+              <Select value={currentItem?.to ?? ''} onValueChange={(to) => void navigate(to)}>
+                <SelectTrigger className="sm:hidden" aria-label="Project section">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {sectionItems.map((item) => (
+                    <SelectItem key={item.to} value={item.to}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {currentItem && localItems.length > 0 && (
+                <TabsNav items={localItems} aria-label={currentItem.label} />
+              )}
+            </div>
+          }
         />
         {CONTEXTUAL_ROUTES.includes(id) && (
           <ReturnLink fallback={`/projects/${project.project_id}`} />

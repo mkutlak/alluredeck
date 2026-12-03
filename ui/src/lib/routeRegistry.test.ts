@@ -357,6 +357,15 @@ describe('route registry', () => {
     expect(getProjectSection('/settings/profile')).toBeNull()
   })
 
+  it.each([
+    ['/projects/12/builds/5/defects', 'failures'],
+    ['/projects/12/trace/x', 'artifacts'],
+    ['/projects/12/compare', 'overview'],
+    ['/projects/12/tests', 'overview'],
+  ])('maps %s to the %s section', (path, section) => {
+    expect(getProjectSection(path)).toBe(section)
+  })
+
   it('marks report and trace routes as full-width content', () => {
     expect(ROUTES.projectReport.contentFrame).toBe('full-width')
     expect(ROUTES.projectTrace.contentFrame).toBe('full-width')

@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
-import { Route, Routes } from 'react-router'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes, useLocation, type InitialEntry } from 'react-router'
 import { renderWithProviders } from '@/test/render'
+import { useAuthStore } from '@/store/auth'
 import { ProjectLayout } from '../ProjectLayout'
 
 vi.mock('@/api/projects', () => ({
@@ -25,14 +27,26 @@ vi.mock('@/features/projects/ProjectSummaryChips', () => ({
   ProjectSummaryChips: ({ projectId }: { projectId: number }) => <p>{`chips for ${projectId}`}</p>,
 }))
 
-function renderLayout(path: string) {
+function PathnameProbe() {
+  return <p data-testid="pathname">{useLocation().pathname}</p>
+}
+
+const currentPathname = () => screen.getByTestId('pathname').textContent
+
+// The safe return location is checked against the roles, so the viewer role is set.
+function renderLayout(location: InitialEntry) {
+  useAuthStore.setState({ roles: ['viewer'] })
   return renderWithProviders(
-    <Routes>
-      <Route path="/projects/:id" element={<ProjectLayout />}>
-        <Route index element={<div data-testid="outlet-content">Outlet content</div>} />
-      </Route>
-    </Routes>,
-    { route: path },
+    <>
+      <Routes>
+        <Route path="/projects/:id" element={<ProjectLayout />}>
+          <Route index element={<div data-testid="outlet-content">Outlet content</div>} />
+          <Route path="*" element={<div>Sub page</div>} />
+        </Route>
+      </Routes>
+      <PathnameProbe />
+    </>,
+    { route: location },
   )
 }
 
@@ -44,7 +58,7 @@ describe('ProjectLayout', () => {
     expect(await screen.findByRole('heading', { name: 'Solo Project' })).toBeInTheDocument()
     expect(screen.queryByText(/Part of:/)).not.toBeInTheDocument()
     const tabs = screen.getByRole('navigation', { name: 'Project sections' })
-    expect(within(tabs).getByRole('link', { name: 'Analytics' })).toHaveAttribute(
+    expect(within(tabs).getByRole('link', { name: 'Trends' })).toHaveAttribute(
       'href',
       '/projects/3/analytics',
     )
@@ -69,5 +83,78 @@ describe('ProjectLayout', () => {
       'href',
       '/projects/1',
     )
+  })
+
+  it('marks Failures current on Known Issues and shows its local navigation', async () => {
+    renderLayout('/projects/3/known-issues')
+    const sections = await screen.findByRole('navigation', { name: 'Project sections' })
+    expect(within(sections).getByRole('link', { name: 'Failures' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(within(sections).getAllByRole('link', { current: 'page' })).toHaveLength(1)
+    const local = screen.getByRole('navigation', { name: 'Failures' })
+    expect(within(local).getByRole('link', { name: 'Known Issues' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
+  it('keeps the opening section current on a report', async () => {
+    renderLayout({ pathname: '/projects/3/reports/5', state: { returnTo: '/projects/3/defects' } })
+    const sections = await screen.findByRole('navigation', { name: 'Project sections' })
+    expect(within(sections).getByRole('link', { name: 'Failures' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
+  it('takes the section from an opening location given by slug', async () => {
+    renderLayout({
+      pathname: '/projects/3/reports/5',
+      state: { returnTo: '/projects/solo-project/analytics' },
+    })
+    const sections = await screen.findByRole('navigation', { name: 'Project sections' })
+    expect(within(sections).getByRole('link', { name: 'Trends' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
+  it('ignores an opening location in another project', async () => {
+    renderLayout({ pathname: '/projects/3/reports/5', state: { returnTo: '/projects/2/defects' } })
+    const sections = await screen.findByRole('navigation', { name: 'Project sections' })
+    expect(within(sections).getByRole('link', { name: 'Overview' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
+  it('marks Overview current on a report opened without an origin', async () => {
+    renderLayout('/projects/3/reports/5')
+    const sections = await screen.findByRole('navigation', { name: 'Project sections' })
+    expect(within(sections).getByRole('link', { name: 'Overview' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
+  it('shows a parent project only Pipeline Runs, current, with no local navigation', async () => {
+    renderLayout('/projects/1')
+    const sections = await screen.findByRole('navigation', { name: 'Project sections' })
+    expect(within(sections).getAllByRole('link')).toHaveLength(1)
+    expect(within(sections).getByRole('link', { name: 'Pipeline Runs' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.getAllByRole('navigation')).toHaveLength(1)
+  })
+
+  it('changes section through the labelled selector', async () => {
+    const user = userEvent.setup()
+    renderLayout('/projects/3')
+    await user.click(await screen.findByRole('combobox', { name: 'Project section' }))
+    await user.click(screen.getByRole('option', { name: 'Trends' }))
+    await waitFor(() => expect(currentPathname()).toBe('/projects/3/analytics'))
   })
 })
