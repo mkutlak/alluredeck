@@ -13,7 +13,7 @@ import type { DndProject } from '@/features/projects/hooks/useProjectDnd'
 import type { DashboardProjectEntry } from '@/types/api'
 import { DashboardProjectRow } from './DashboardProjectRow'
 import { SortableHeader } from './DashboardSortControls'
-import type { SortField, ViewMode } from './sort'
+import type { SortField } from './sort'
 
 interface DashboardTableProps {
   rows: DashboardProjectEntry[]
@@ -21,11 +21,11 @@ interface DashboardTableProps {
   isAdmin: boolean
   search: string
   onSort: (field: SortField) => void
-  onDrillDown: (projectId: number) => void
   allProjects?: readonly DashboardProjectEntry[]
-  viewMode?: ViewMode
-  expandedGroups?: Set<number>
-  onToggleExpand?: (projectId: number) => void
+  expandedGroups: ReadonlySet<number>
+  /** Parents opened by the search; they stay open however `expandedGroups` is toggled. */
+  forcedOpen: ReadonlySet<number>
+  onToggleExpand: (projectId: number) => void
 }
 
 export function DashboardTable({
@@ -34,14 +34,11 @@ export function DashboardTable({
   isAdmin,
   search,
   onSort,
-  onDrillDown,
   allProjects,
-  viewMode,
   expandedGroups,
+  forcedOpen,
   onToggleExpand,
 }: DashboardTableProps) {
-  const isGrouped = viewMode === 'grouped'
-
   return (
     <DndProjectProvider projects={dndProjects}>
       <NoGroupDropZone />
@@ -57,36 +54,35 @@ export function DashboardTable({
         <TableBody>
           {rows.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={isAdmin ? 4 : 3} className="text-muted-foreground py-8 text-center">
-                {search ? 'No projects match your search.' : 'No projects found.'}
+              <TableCell
+                colSpan={isAdmin ? 4 : 3}
+                className="text-muted-foreground py-8 text-center"
+              >
+                {search ? `No projects match "${search}"` : 'No projects found.'}
               </TableCell>
             </TableRow>
           ) : (
             rows.map((project) => {
-              const isExpanded = isGrouped && !!expandedGroups?.has(project.project_id)
-              const children = isGrouped && isExpanded && project.is_group ? (project.children ?? []) : []
+              const isExpanded =
+                !!project.is_group &&
+                (expandedGroups.has(project.project_id) || forcedOpen.has(project.project_id))
+              const children = isExpanded ? (project.children ?? []) : []
 
               return (
                 <React.Fragment key={project.project_id}>
                   <DashboardProjectRow
                     project={project}
                     isAdmin={isAdmin}
-                    onDrillDown={project.is_group ? () => onDrillDown(project.project_id) : undefined}
                     allProjects={allProjects}
-                    showChevron={isGrouped && !!project.is_group}
+                    showChevron={!!project.is_group}
                     isExpanded={isExpanded}
-                    onToggleExpand={
-                      isGrouped && project.is_group && onToggleExpand
-                        ? () => onToggleExpand(project.project_id)
-                        : undefined
-                    }
+                    onToggleExpand={() => onToggleExpand(project.project_id)}
                   />
                   {children.map((child) => (
                     <DashboardProjectRow
                       key={child.project_id}
                       project={child}
                       isAdmin={isAdmin}
-                      onDrillDown={undefined}
                       allProjects={allProjects}
                       isChild
                     />

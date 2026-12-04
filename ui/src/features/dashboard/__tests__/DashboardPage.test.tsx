@@ -74,12 +74,25 @@ const mockData: DashboardData = {
   summary: { total_projects: 4, healthy: 1, degraded: 1, failing: 2 },
 }
 
-function renderPage(roles: Role[] = [], data: DashboardData = mockData) {
+function renderPage(roles: Role[] = [], data: DashboardData = mockData, url = '/projects') {
   vi.mocked(useAuthStore).mockImplementation((selector: unknown) =>
     (selector as (s: Partial<AuthState>) => unknown)({ roles }),
   )
   vi.mocked(dashboardApi.fetchDashboard).mockResolvedValue(data)
-  return renderWithProviders(<DashboardPage />)
+  return renderWithProviders(<DashboardPage />, { route: url })
+}
+
+function manyStandalone(n: number): DashboardData {
+  return {
+    projects: Array.from({ length: n }, (_, i) => ({
+      project_id: i + 1,
+      slug: `proj-${i + 1}`,
+      created_at: '2025-01-01T00:00:00Z',
+      latest_build: null,
+      sparkline: [],
+    })),
+    summary: { total_projects: n, healthy: 0, degraded: 0, failing: 0 },
+  }
 }
 
 const expandButtons = () => screen.queryAllByRole('button', { name: /^expand/i })
@@ -138,35 +151,59 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('child-a')).not.toBeInTheDocument()
   })
 
-  it('clicking the group name triggers drill-down (not chevron expand)', async () => {
-    const user = userEvent.setup()
+  it('has one search field and no Grouped or All switch', async () => {
     renderPage()
-
-    await user.click(await screen.findByText('group-one'))
-
-    // Drill-down lists only the group's children; inline expand would also
-    // reveal child-a but keep the other top-level projects.
-    expect(await screen.findByText('child-a')).toBeInTheDocument()
-    expect(screen.queryByText('proj-alpha')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /expand group-one/i })).not.toBeInTheDocument()
+    await screen.findByRole('table')
+    expect(screen.getAllByRole('textbox')).toHaveLength(1)
+    expect(screen.queryByLabelText('View mode')).toBeNull()
   })
 
-  it('switches to the flat "All" view: children as rows, no groups or chevrons', async () => {
-    const user = userEvent.setup()
+  it('links a parent name to its project page', async () => {
     renderPage()
-    const grouped = await screen.findByRole('button', { name: 'Grouped' })
-    const all = screen.getByRole('button', { name: 'All' })
-    expect(grouped).toHaveAttribute('aria-pressed', 'true')
-
-    await user.click(all)
-
-    expect(all).toHaveAttribute('aria-pressed', 'true')
-    expect(grouped).toHaveAttribute('aria-pressed', 'false')
-    expect(await screen.findByText('child-a')).toBeInTheDocument()
-    expect(screen.getByText('proj-alpha')).toBeInTheDocument()
-    expect(screen.queryByText('group-one')).not.toBeInTheDocument()
-    expect(expandButtons()).toHaveLength(0)
+    expect(await screen.findByRole('link', { name: /group-one/ })).toHaveAttribute(
+      'href',
+      '/projects/3',
+    )
   })
+
+  it('restores the manual expansion when the search is cleared', async () => {
+    renderPage()
+    const search = await screen.findByRole('textbox', { name: 'Search projects' })
+    await userEvent.click(screen.getByRole('button', { name: 'Expand group-one' }))
+    await userEvent.type(search, 'proj-beta')
+    expect(screen.queryByText('child-a')).toBeNull()
+    await userEvent.clear(search)
+    expect(screen.getByText('child-a')).toBeVisible()
+  })
+
+  it('opens a collapsed parent for a matching child and closes it again when the search is cleared', async () => {
+    renderPage()
+    const search = await screen.findByRole('textbox', { name: 'Search projects' })
+    await userEvent.type(search, 'child-a')
+    expect(screen.getByText('child-a')).toBeVisible()
+    expect(screen.queryByText('child-b')).toBeNull()
+    await userEvent.clear(search)
+    expect(screen.queryByText('child-a')).toBeNull()
+  })
+
+  it('says so when the search matches nothing', async () => {
+    renderPage()
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Search projects' }), 'zzz')
+    expect(screen.getByText('No projects match "zzz"')).toBeVisible()
+  })
+
+  it('renders 300 projects in one table', async () => {
+    renderPage([], manyStandalone(300))
+    await screen.findByRole('table')
+    const body = screen.getAllByRole('rowgroup')[1]
+    expect(within(body!).getAllByRole('row')).toHaveLength(300)
+  })
+
+  it('opens the parent named by an old ?group= link', async () => {
+    renderPage([], mockData, '/projects?group=3')
+    expect(await screen.findByText('child-a')).toBeVisible()
+  })
+
   // Child slugs are unique only per parent, and the API resolves a slug top-level
   // first, then lowest id, so the dialogs must be handed the numeric id.
   describe('actions on a child whose slug another group also uses', () => {

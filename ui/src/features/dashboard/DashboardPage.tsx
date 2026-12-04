@@ -12,8 +12,8 @@ import type { DashboardProjectEntry } from '@/types/api'
 import { formatProjectLabel } from '@/lib/projectLabel'
 import { DashboardHeader } from './components/DashboardHeader'
 import { DashboardTable } from './components/DashboardTable'
-import { compareRows } from './components/sort'
-import type { SortDir, SortField, ViewMode } from './components/sort'
+import type { SortDir, SortField } from './components/sort'
+import { buildProjectTree } from './components/tree'
 import { env } from '@/lib/env'
 import { useDocumentTitle } from '@/lib/useDocumentTitle'
 
@@ -21,13 +21,14 @@ export function DashboardPage() {
   useDocumentTitle(`Projects — ${env.appTitle}`)
   const [createOpen, setCreateOpen] = useState(false)
   const [search, setSearch] = useState('')
-  const [viewMode, setViewMode] = useState<ViewMode>('grouped')
   const [sortField, setSortField] = useState<SortField>('name')
   const [sortDir, setSortDir] = useState<SortDir>('asc')
-  const [expandedGroups, setExpandedGroups] = useState<Set<number>>(new Set())
-  const [searchParams, setSearchParams] = useSearchParams()
-  const groupIdRaw = searchParams.get('group')
-  const groupId = groupIdRaw != null ? parseInt(groupIdRaw, 10) : null
+  const [searchParams] = useSearchParams()
+  // An old `?group=<id>` link opens that parent; the URL is read once and never written back.
+  const [expandedGroups, setExpandedGroups] = useState<Set<number>>(() => {
+    const id = parseInt(searchParams.get('group') ?? '', 10)
+    return new Set(Number.isNaN(id) ? [] : [id])
+  })
   const isAdmin = useAuthStore(selectIsAdmin)
 
   const { data, isLoading, isFetching, isError, refetch } = useQuery(dashboardOptions())
@@ -53,86 +54,10 @@ export function DashboardPage() {
     }
   }
 
-  const rows = useMemo(() => {
-    if (!data) return []
-    const { projects } = data
-
-    // Drill-down: show only children of the selected group
-    if (groupId != null && !isNaN(groupId)) {
-      const group = projects.find((p) => p.project_id === groupId && p.is_group)
-      const children = group?.children ?? []
-      const filtered = search
-        ? children.filter((c) => {
-            const q = search.toLowerCase()
-            return (
-              c.slug.toLowerCase().includes(q) || (c.display_name ?? '').toLowerCase().includes(q)
-            )
-          })
-        : children
-      return [...filtered].sort((a, b) => compareRows(a, b, sortField, sortDir))
-    }
-
-    // All mode: flatten everything.
-    // Dedup by slug (not project_id) because the URL `/projects/:slug` resolves
-    // to a single project via GetProjectBySlugAny — two entries with the same
-    // slug would both link to the same page and break strict-mode locators.
-    // Prefer standalone entries over same-slug children (matches URL resolution).
-    if (viewMode === 'all') {
-      const flat: DashboardProjectEntry[] = []
-      const seen = new Set<string>()
-      for (const p of projects) {
-        if (!p.is_group && !seen.has(p.slug)) {
-          seen.add(p.slug)
-          flat.push(p)
-        }
-      }
-      for (const p of projects) {
-        if (p.is_group && p.children) {
-          for (const c of p.children) {
-            if (!seen.has(c.slug)) {
-              seen.add(c.slug)
-              flat.push(c)
-            }
-          }
-        }
-      }
-      const filtered = search
-        ? flat.filter((p) => {
-            const q = search.toLowerCase()
-            return (
-              p.slug.toLowerCase().includes(q) || (p.display_name ?? '').toLowerCase().includes(q)
-            )
-          })
-        : flat
-      return [...filtered].sort((a, b) => compareRows(a, b, sortField, sortDir))
-    }
-
-    // Grouped mode: groups first, then ungrouped projects
-    const filtered = search
-      ? projects.filter((p) => {
-          const q = search.toLowerCase()
-          const nameMatch =
-            p.slug.toLowerCase().includes(q) || (p.display_name ?? '').toLowerCase().includes(q)
-          if (nameMatch) return true
-          if (p.is_group && p.children) {
-            return p.children.some((c) => {
-              const q = search.toLowerCase()
-              return (
-                c.slug.toLowerCase().includes(q) || (c.display_name ?? '').toLowerCase().includes(q)
-              )
-            })
-          }
-          return false
-        })
-      : projects
-
-    const groups = filtered.filter((p) => p.is_group)
-    const standalone = filtered.filter((p) => !p.is_group)
-    return [
-      ...groups.sort((a, b) => compareRows(a, b, sortField, sortDir)),
-      ...standalone.sort((a, b) => compareRows(a, b, sortField, sortDir)),
-    ]
-  }, [data, groupId, viewMode, search, sortField, sortDir])
+  const tree = useMemo(
+    () => buildProjectTree(data?.projects ?? [], search, sortField, sortDir),
+    [data, search, sortField, sortDir],
+  )
 
   const allFlatProjects = useMemo(() => {
     if (!data) return undefined
@@ -216,12 +141,8 @@ export function DashboardPage() {
     <div className="space-y-6">
       <DashboardHeader
         projects={data.projects}
-        groupId={groupId}
-        onClearGroup={() => setSearchParams({})}
         search={search}
         onSearchChange={setSearch}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
         isFetching={isFetching}
         onRefetch={() => void refetch()}
         isAdmin={isAdmin}
@@ -229,15 +150,14 @@ export function DashboardPage() {
       />
 
       <DashboardTable
-        rows={rows}
+        rows={tree.rows}
         dndProjects={dndProjects}
         isAdmin={isAdmin}
         search={search}
         onSort={handleSort}
-        onDrillDown={(projectId) => setSearchParams({ group: String(projectId) })}
         allProjects={allFlatProjects}
-        viewMode={viewMode}
         expandedGroups={expandedGroups}
+        forcedOpen={tree.forcedOpen}
         onToggleExpand={handleToggleExpand}
       />
 

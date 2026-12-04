@@ -3,7 +3,6 @@ import { calcPassRate } from '@/lib/utils'
 
 export type SortField = 'name' | 'type' | 'pass_rate'
 export type SortDir = 'asc' | 'desc'
-export type ViewMode = 'grouped' | 'all'
 
 export function getProjectType(p: DashboardProjectEntry): string {
   if (p.is_group) return 'Group'

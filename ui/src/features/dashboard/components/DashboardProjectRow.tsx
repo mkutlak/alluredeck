@@ -1,6 +1,15 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router'
-import { ChevronDown, ChevronRight, FileText, Folder, FolderInput, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  Folder,
+  FolderInput,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+} from 'lucide-react'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -25,9 +34,8 @@ import { getPassRate, getProjectType } from './sort'
 interface DashboardProjectRowProps {
   project: DashboardProjectEntry
   isAdmin: boolean
-  onDrillDown?: () => void
   allProjects?: readonly DashboardProjectEntry[]
-  /** Grouped-mode only: render a chevron expand/collapse button */
+  /** Render a chevron expand/collapse button */
   showChevron?: boolean
   /** Whether this group row is currently expanded */
   isExpanded?: boolean
@@ -40,7 +48,6 @@ interface DashboardProjectRowProps {
 export function DashboardProjectRow({
   project,
   isAdmin,
-  onDrillDown,
   allProjects,
   showChevron,
   isExpanded,
@@ -86,13 +93,11 @@ export function DashboardProjectRow({
         ref={setNodeRef}
         {...(draggable ? { ...listeners, ...dragAttributes } : {})}
         className={cn(
-          onDrillDown ? 'cursor-pointer' : '',
           isDragging && 'opacity-40',
           isOver && dropTarget && 'scale-[1.02] ring-2 ring-blue-500',
-          draggable && !onDrillDown && 'cursor-grab',
+          draggable && 'cursor-grab',
           isChild && 'text-muted-foreground',
         )}
-        onClick={onDrillDown}
       >
         <TableCell className={cn('font-medium', isChild && 'pl-8')}>
           <div className="flex items-center gap-2">
@@ -101,10 +106,7 @@ export function DashboardProjectRow({
                 type="button"
                 aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${project.slug}`}
                 className="text-muted-foreground hover:text-foreground shrink-0 rounded p-0.5 transition-colors"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onToggleExpand?.()
-                }}
+                onClick={onToggleExpand}
               >
                 {isExpanded ? (
                   <ChevronDown className="h-4 w-4" />
@@ -114,26 +116,24 @@ export function DashboardProjectRow({
               </button>
             )}
             {project.is_group ? (
-              <Folder data-testid="icon-folder" className="text-muted-foreground h-4 w-4 shrink-0" />
+              <Folder
+                data-testid="icon-folder"
+                className="text-muted-foreground h-4 w-4 shrink-0"
+              />
             ) : (
-              <FileText data-testid="icon-file-text" className="text-muted-foreground h-4 w-4 shrink-0" />
+              <FileText
+                data-testid="icon-file-text"
+                className="text-muted-foreground h-4 w-4 shrink-0"
+              />
             )}
-            {project.is_group ? (
-              <span>{project.slug}</span>
-            ) : (
-              <div className="flex flex-col">
-                <NavLink
-                  to={`/projects/${project.project_id}`}
-                  className="hover:underline"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {label}
-                </NavLink>
-                {project.display_name && project.display_name !== project.slug && (
-                  <span className="text-muted-foreground text-xs">{project.slug.split('--')[0]}</span>
-                )}
-              </div>
-            )}
+            <div className="flex flex-col">
+              <NavLink to={`/projects/${project.project_id}`} className="hover:underline">
+                {label}
+              </NavLink>
+              {project.display_name && project.display_name !== project.slug && (
+                <span className="text-muted-foreground text-xs">{project.slug.split('--')[0]}</span>
+              )}
+            </div>
           </div>
         </TableCell>
         <TableCell>
@@ -152,7 +152,7 @@ export function DashboardProjectRow({
           )}
         </TableCell>
         {isAdmin && (
-          <TableCell onClick={(e) => e.stopPropagation()}>
+          <TableCell>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
