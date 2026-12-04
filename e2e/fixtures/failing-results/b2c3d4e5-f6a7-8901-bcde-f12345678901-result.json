@@ -1,0 +1,25 @@
+{
+  "uuid": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+  "historyId": "e2e-demo-failing-test",
+  "name": "Checkout total matches the cart",
+  "fullName": "e2e.demo.CheckoutTest#totalMatchesCart",
+  "status": "failed",
+  "statusDetails": {
+    "message": "expected total 42.00 but was 41.00",
+    "trace": "AssertionError: expected total 42.00 but was 41.00\n    at CheckoutTest.totalMatchesCart(CheckoutTest.java:27)"
+  },
+  "stage": "finished",
+  "start": 1712200000000,
+  "stop": 1712200005000,
+  "labels": [
+    { "name": "suite", "value": "E2E Demo Suite" },
+    { "name": "parentSuite", "value": "AllureDeck E2E" },
+    { "name": "subSuite", "value": "Dashboard" },
+    { "name": "feature", "value": "Dashboard" },
+    { "name": "story", "value": "Load dashboard" },
+    { "name": "severity", "value": "normal" },
+    { "name": "host", "value": "e2e-runner" },
+    { "name": "thread", "value": "main" }
+  ],
+  "steps": []
+}

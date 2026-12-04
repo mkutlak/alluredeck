@@ -1,8 +1,8 @@
 import { test, expect } from '../fixtures/project'
 
 test.describe('Runs Feed', () => {
-  test('"/" shows the Runs heading and runs-feed root', async ({ authenticatedPage: page }) => {
-    await expect(page.getByRole('heading', { name: 'Runs' })).toBeVisible({ timeout: 10_000 })
+  test('"/" shows the Pipeline runs heading and runs-feed root', async ({ authenticatedPage: page }) => {
+    await expect(page.getByRole('heading', { name: 'Pipeline runs' })).toBeVisible({ timeout: 10_000 })
     await expect(page.getByTestId('runs-feed')).toBeVisible({ timeout: 10_000 })
   })
 
@@ -39,7 +39,7 @@ test.describe('Runs Feed', () => {
 
     await runsLink.click()
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.getByRole('heading', { name: 'Runs' })).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByRole('heading', { name: 'Pipeline runs' })).toBeVisible({ timeout: 10_000 })
     await expect(runsLink).toHaveAttribute('aria-current', 'page')
   })
 })

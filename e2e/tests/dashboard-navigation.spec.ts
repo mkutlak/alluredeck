@@ -7,8 +7,6 @@ test.describe('Dashboard & Navigation', () => {
     await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible({
       timeout: 10_000,
     })
-    // Switch to "All" view to see individual projects (default is "Grouped")
-    await page.getByRole('main').getByRole('button', { name: 'All' }).click()
     await expect(
       page.getByRole('main').getByRole('link', { name: freshProject.projectSlug }),
     ).toBeVisible({ timeout: 10_000 })
@@ -20,7 +18,6 @@ test.describe('Dashboard & Navigation', () => {
     await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible({
       timeout: 10_000,
     })
-    await page.getByRole('main').getByRole('button', { name: 'All' }).click()
     await expect(
       page.getByRole('main').getByRole('link', { name: freshProject.projectSlug }),
     ).toBeVisible({ timeout: 10_000 })
@@ -31,28 +28,29 @@ test.describe('Dashboard & Navigation', () => {
     await expect(page.getByTestId('sidebar-nav-overview')).toBeVisible()
   })
 
-  test('navigate project tabs', async ({ authenticatedPage: page, freshProject }) => {
-    // Post-IA-redesign: project sub-navigation is a horizontal tab strip on the
-    // project page (not the sidebar, which no longer carries project nav).
-    // The tabs kept the same sidebar-nav-* testids to minimize e2e churn.
-    // Tabs navigate by numeric project_id (the repo URL rule), so a slug URL
-    // canonicalizes to /projects/<id>/... on the first tab click — assert the
-    // route suffix rather than the identifier form.
+  test('move between the four project sections and keep the project header', async ({
+    authenticatedPage: page,
+    freshProject,
+  }) => {
     await page.goto(`/projects/${freshProject.projectSlug}`)
-    const tabs = page.getByRole('navigation', { name: 'Project sections' })
-    await expect(tabs.getByTestId('sidebar-nav-overview')).toBeVisible({ timeout: 10_000 })
+    const sections = page.getByRole('navigation', { name: 'Project sections' })
+    const projectHeading = page.getByRole('heading', { level: 1, name: freshProject.projectSlug })
+    await expect(sections.getByTestId('sidebar-nav-overview')).toBeVisible({ timeout: 10_000 })
 
-    // Analytics
-    await tabs.getByTestId('sidebar-nav-analytics').click()
-    await expect(page).toHaveURL(/\/projects\/[^/]+\/analytics$/)
+    await sections.getByTestId('sidebar-nav-failures').click()
+    await expect(page).toHaveURL(/\/projects\/\d+\/defects$/)
+    await page.getByTestId('sidebar-nav-known-issues').click()
+    await expect(page).toHaveURL(/\/projects\/\d+\/known-issues$/)
+    await expect(sections.getByTestId('sidebar-nav-failures')).toHaveAttribute('aria-current', 'page')
 
-    // Defects
-    await tabs.getByTestId('sidebar-nav-defects').click()
-    await expect(page).toHaveURL(/\/projects\/[^/]+\/defects$/)
+    await sections.getByTestId('sidebar-nav-trends').click()
+    await expect(page).toHaveURL(/\/projects\/\d+\/analytics$/)
+    await page.getByTestId('sidebar-nav-timeline').click()
+    await expect(page).toHaveURL(/\/projects\/\d+\/timeline$/)
 
-    // Timeline
-    await tabs.getByTestId('sidebar-nav-timeline').click()
-    await expect(page).toHaveURL(/\/projects\/[^/]+\/timeline$/)
+    await sections.getByTestId('sidebar-nav-attachments').click()
+    await expect(page).toHaveURL(/\/projects\/\d+\/attachments$/)
+    await expect(projectHeading).toBeVisible()
   })
 
   test('view allure report in iframe', async ({ authenticatedPage: page, freshProject }) => {
@@ -92,7 +90,7 @@ test.describe('Dashboard & Navigation', () => {
 
   test('custom attachments', async ({ authenticatedPage: page }, testInfo) => {
     // Post-IA-redesign: "/" now lands on the global Runs feed, not the projects dashboard.
-    await expect(page.getByRole('heading', { name: 'Runs' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Pipeline runs' })).toBeVisible({
       timeout: 10_000,
     })
 

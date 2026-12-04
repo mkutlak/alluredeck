@@ -21,7 +21,6 @@ test.describe('Visual Regression', () => {
     await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible({
       timeout: 10_000,
     })
-    await page.getByRole('main').getByRole('button', { name: 'All' }).click()
     await expect(
       page.getByRole('main').getByRole('link', { name: freshProject.projectSlug }),
     ).toBeVisible({ timeout: 10_000 })

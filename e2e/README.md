@@ -9,7 +9,7 @@ cd alluredeck/
 mise run e2e:test
 ```
 
-This runs tests in a Dockerized Playwright container against the local full stack: UI on `http://localhost:7474`, API on `http://localhost:5050/api/v1`, signed in as `admin` / `admin` (override with `ALLUREDECK_USER` and `ALLUREDECK_PASS`).
+This runs tests in a Dockerized Playwright container against the local full stack: UI on `http://localhost:7474`, API on `http://localhost:5050/api/v1`, signed in as `admin` / `admin` (override with `ALLUREDECK_USER` and `ALLUREDECK_PASS`). The stack also has the read-only user `viewer` / `viewer` (override with `ALLUREDECK_VIEWER_USER` and `ALLUREDECK_VIEWER_PASS`).
 
 **Prerequisite:** the full stack must be up — `mise run docker:up` (or `mise run docker:up-s3` for S3 storage). `mise run docker:up-dev` does not work: it starts only the API (no UI on :7474) with security disabled and different credentials.
 
@@ -26,6 +26,7 @@ npx playwright show-trace e2e/test-results/<test-name>/trace.zip
 |------|--------------|
 | `mise run e2e:install` | Install `e2e/` dependencies and the Chromium browser locally (needed for the `-local`, `-headed`, and `-ui` tasks) |
 | `mise run e2e:test` | Run the suite in the Playwright Docker image, then upload the report (see above) |
+| `mise run e2e:spec -- <paths and flags>` | Run chosen specs in the Playwright Docker image, without the report upload. Pass spec paths and Playwright flags after `--`, e.g. `mise run e2e:spec -- tests/runs-feed.spec.ts -g "round-trip"` |
 | `mise run e2e:test-local` | Run the suite with the local Playwright install, then upload the report |
 | `mise run e2e:test-headed` | Run locally with a visible browser (no upload) |
 | `mise run e2e:test-ui` | Open Playwright UI mode (local only) |
@@ -60,7 +61,7 @@ E2E selectors must use `getByTestId` for structural elements that form the test 
 
 These are already wired in the codebase (Phase B.1):
 
-- `sidebar-nav-overview`, `sidebar-nav-analytics`, `sidebar-nav-defects`, `sidebar-nav-timeline`, `sidebar-nav-known-issues`, `sidebar-nav-attachments` — project tabs in the project page header, defined in `ui/src/lib/projectNav.ts` and rendered by `components/ui/tabs-nav.tsx`. The `sidebar-` prefix is historical. A parent project shows only the first tab, labelled "Pipeline Runs"
+- `sidebar-nav-overview`, `sidebar-nav-failures`, `sidebar-nav-trends`, `sidebar-nav-attachments` — the four project sections, in the navigation named `Project sections` in the project page header. `sidebar-nav-defects` and `sidebar-nav-known-issues` (section Failures) and `sidebar-nav-analytics` and `sidebar-nav-timeline` (section Trends) sit in the local navigation below it, which is named after the current section and exists only in those two sections. All are defined in `ui/src/lib/projectNav.ts` and rendered by `components/ui/tabs-nav.tsx`. The `sidebar-` prefix is historical. A parent project shows only the first section, labelled "Pipeline Runs"
 - `project-overview` — root of `features/projects/OverviewTab.tsx`
 - `report-list` — root of `features/projects/ReportHistoryTable.tsx` (plus `report-row` on each row with `data-report-id={id}`)
 - `allure-iframe` — iframe on `features/reports/ReportViewerPage.tsx`
@@ -72,12 +73,15 @@ These are already wired in the codebase (Phase B.1):
 - `run-page` — root of `features/runs/RunPage.tsx`, the run page at `/runs/:groupId/:runKey` (`run-page-summary` is its summary line)
 - `project-parent-link` — "Part of" parent link in the `components/app/ProjectLayout.tsx` page header
 
-The project list at `/projects` has no row or container testids. Its rows carry only the `icon-folder` (group) and `icon-file-text` (leaf project) icon testids, so locate a row by role (`getByRole('main').getByRole('link', { name: slug })`) after switching the **All** toggle. Run `grep -rn data-testid ui/src` for the complete list.
+The project list at `/projects` has no row or container testids. Its rows carry only the `icon-folder` (group) and `icon-file-text` (leaf project) icon testids, so locate a row by role (`getByRole('main').getByRole('link', { name: slug })`). A standalone project is in the table without a click; to see the children of a group, expand the parent with the button `Expand <slug>`. Run `grep -rn data-testid ui/src` for the complete list.
 
 ## Checklist for adding a new test
 
 - Pick (or add) a `data-testid` for any structural element the test needs to grip.
 - Import `test` from `../fixtures/project` if you need a populated project (Phase B.3 fixture), else from `../fixtures/auth`.
+- `../fixtures/auth` gives `authenticatedPage` (signed in as the admin) and `viewerPage` (signed in as the viewer). Both are the test's own `page`, so `test.use` settings apply; a test uses one of them, not both.
+- `../fixtures/run` gives `createRun({ results, branch, slugPrefix })` and `deleteRun(scenario)`: a group with one suite whose build carries CI metadata, so it forms a pipeline run. `results` is `sample-results` (passing) or `failing-results` (one failed test, `FAILING_TEST_NAME`). Create it in `beforeAll` and delete it in `afterAll`.
+- A results folder must name its files `<uuid>-result.json`. The Allure CLI ignores other names, and a suite whose report holds no test counts as failed.
 - Use `getByTestId(...)` for structure; use `getByRole({ name })`/`getByText(...)` only for asserting user-visible copy.
 - Prefer `await expect(locator).toBeVisible({ timeout })` over `waitForTimeout`.
 - Avoid `.first()` — use a unique testid or `.filter({ has: page.locator('[data-...="..."]') })` instead.

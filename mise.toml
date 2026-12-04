@@ -314,6 +314,16 @@ docker run --rm --network host \
   sh -c 'npm install --silent && npx playwright test; STATUS=$?; npx tsx upload-report.ts; chown -R {{exec(command="id -u")}}:{{exec(command="id -g")}} /work/test-results /work/playwright-report 2>/dev/null; exit $STATUS'
 '''
 
+[tasks."e2e:spec"]
+description = "Run chosen E2E specs in Docker, without the report upload (args: spec paths and Playwright flags)"
+run = '''
+docker run --rm --network host \
+  -v {{config_root}}/e2e:/work -w /work \
+  -e ALLUREDECK_URL=http://localhost:7474 \
+  -e ALLUREDECK_API_URL=http://localhost:5050/api/v1 \
+  "$PW_IMAGE" \
+  sh -c 'npm install --silent && npx playwright test "$@"; STATUS=$?; chown -R {{exec(command="id -u")}}:{{exec(command="id -g")}} /work/test-results /work/playwright-report 2>/dev/null; exit $STATUS' sh'''
+
 [tasks."e2e:test-local"]
 description = "Run E2E tests locally (requires e2e:install) and upload report"
 dir = "e2e"

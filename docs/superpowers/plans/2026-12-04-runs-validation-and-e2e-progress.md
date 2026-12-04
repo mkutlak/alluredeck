@@ -11,10 +11,12 @@ Branch: `dev-v2`, worktree `.worktrees/dev-v2`. No push, no merge into `main`.
 
 - 2026-12-04: Task 2 (runs page title, description and error state) is done. Its commit is the one titled `feat(ui): name the runs page Pipeline runs and show an error state with retry`.
 
+- 2026-12-04: Task 3 (E2E stack, fixtures, repair of the three specs) is done. Its commit is the one titled `test(e2e): repair the specs for the new shell and add viewer and run fixtures`. See `E2E audit` and the Task log.
+
 ## Next
 
 - Phase A review of tasks 1 and 2 (one review), then fix Critical and Important findings.
-- Task 3: the E2E audit (`e2e:spec` task, the failing specs `dashboard-navigation` and `visual-regression`).
+- Task 4: the journeys spec on the fixtures of Task 3 (`createRun`, `viewerPage`). The stack `alluredeck-e2e` stays up; do not run `down`.
 
 ## Decisions (Martin, 2026-12-04)
 
@@ -24,20 +26,34 @@ Branch: `dev-v2`, worktree `.worktrees/dev-v2`. No push, no merge into `main`.
 
 ## Open failures
 
-- Carried from Plan 1: `e2e/tests/dashboard-navigation.spec.ts` and `e2e/tests/visual-regression.spec.ts` fail on `dev-v2`. Found by reading; no spec was run. Owner: Task 3.
+- `e2e/tests/visual-regression.spec.ts`, test `report viewer`: fails on the screenshot (201698 pixels, ratio 0.22, tolerance 0.05). The other four tests of the file pass against the old baselines. Owner: Task 7 (`e2e:update-snapshots`).
 - Carried from Plan 1: nobody looked at the new shell in a browser. Owner: Tasks 4 to 7.
+- Docker on this machine (2026-12-04): containers on Docker's bridge network have no DNS, so `docker compose ... up --build` failed at `go mod download` (`lookup storage.googleapis.com on 192.168.15.5:53: ... connection refused`). Martin approved building on the host network through an UNCOMMITTED Compose override, `.superpowers/sdd/2026-12-04-runs-validation-and-e2e/compose-build-hostnet.yml`. It lives in the scratch folder and must never be committed. Start or rebuild all: `docker compose -p alluredeck-e2e -f docker/docker-compose.yml -f .superpowers/sdd/2026-12-04-runs-validation-and-e2e/compose-build-hostnet.yml up --build -d`. Rebuild only the UI: the same command with ` alluredeck-ui` at the end. Any other DNS or network failure in Docker: stop and report.
 
 ## Not checked when the plan was written
 
-- No E2E spec ran. The failures that Task 3 step 3 expects come from reading the specs.
-- That mise appends task arguments to the end of an inline `run` script. Task 3 step 2 checks it.
+- ~~No E2E spec ran.~~ Settled by Task 3: the audit ran the whole suite once (see `E2E audit`).
+- ~~That mise appends task arguments to the end of an inline `run` script.~~ Settled by Task 3 step 2: `mise run e2e:spec -- --list tests/runs-feed.spec.ts` listed the three tests of that file only.
 - That Playwright touch emulation makes `(pointer: coarse)` match. Test 4 of Task 5 asserts it first.
 - How many contrast pairs axe reports. Task 6 stops and asks above ten.
 - ~~That the `h1` of each global page equals its registry title.~~ Settled by Task 1: all eight headings already equalled the registry title, so no test was edited for it.
 
 ## E2E audit
 
-Task 3 step 3 fills this: each failing test and its cause.
+First run of `mise run e2e:spec` (the whole suite, original specs, stack `alluredeck-e2e`): 23 tests, 17 passed, 6 failed (3.1 min).
+
+| Test | Failure | Cause |
+|------|---------|-------|
+| `dashboard-navigation` `dashboard shows project cards` | `getByRole('main').getByRole('button', { name: 'All' })` not found | Stale spec. The `All` toggle is gone; a standalone project is in the one table. |
+| `dashboard-navigation` `navigate into project overview` | the same `All` button | Stale spec. |
+| `dashboard-navigation` `navigate project tabs` | `sidebar-nav-analytics` not found in the navigation `Project sections` | Stale spec. The four sections are Overview, Failures, Trends, Attachments; Defects, Known issues, Analytics and Timeline sit in the local navigation. |
+| `run-page` `a #suite- deep link lands on the run with that suite shown and focused` | `#suite-<id>` is `inactive`, not focused; the page rendered a failing-suite section (`run-failure-group`, "No failing tests listed for this suite") | Stale fixture, not the UI and not the spec. `fixtures/sample-results/result.json` does not match the Allure CLI name rule `<uuid>-result.json`; Allure 3.33.0 read 0 tests (`statistic.json` `{"total":0}`), so the API reported the suite as `status: failed`, `total: 0`, and the page correctly treated it as failing. Checked by uploading the same file as `<uuid>-result.json`: `{"total":1,"passed":1}`. Fix: the fixture file got the right name. The spec is not edited. |
+| `visual-regression` `dashboard page` | the same `All` button | Stale spec. |
+| `visual-regression` `report viewer` | 173126 pixels (ratio 0.19) differ, tolerance 0.05 | Pixel difference: the viewer chrome changed in the new shell. Baseline is renewed in Task 7. |
+
+Expected from reading, but not seen: the `Runs` heading failures in `runs-feed.spec.ts` (lines 5 and 42) and `dashboard-navigation.spec.ts` (line 95) did not fail in the audit. The heading `Runs` matches `Pipeline runs` as a substring (`getByRole` name without `exact`), and the `runs-feed` tests were green. The headings were renamed anyway, as the brief says, so the specs name the real heading. `project overview` and `analytics page` of the visual spec passed against the old baselines (within 0.05).
+
+After the repair (step 6): run 1 (`dashboard-navigation`, `runs-feed`, `run-page`, `duplicate-child-slug`, `playwright-upload`): 18 passed. Run 2 (`visual-regression`): 4 passed (`login page`, `dashboard page`, `project overview`, `analytics page`), 1 failed (`report viewer`, 201698 pixels, ratio 0.22).
 
 ## Task log
 
@@ -61,3 +77,17 @@ One entry per task: commits, test evidence, defects found.
 - GREEN: the same file gave 10 passed; `src/features/runs src/components/app` gave 66 files, 487 tests passed. Full `mise run ui:test`: 180 files, 1156 tests passed. `mise run ui:typecheck` and `mise run ui:lint`: clean.
 - The only existing test edited: `RunsFeedPageA11y.test.tsx:98`, the assertion `document.title` is now `Pipeline runs — AllureDeck`. The test name still says `"Runs"`; it was not touched (permission covers one line).
 - Notable: `RecoveryState` also serves `ProjectGuard` and `RouteAccessGate`. With `onRetry` set they now carry `role="alert"`; their tests pass unchanged.
+
+### Task 3: E2E stack, fixtures and repair of the existing specs
+
+- Commit: `test(e2e): repair the specs for the new shell and add viewer and run fixtures` (the SHA is in `git log`).
+- Step 1: the stack build failed on Docker DNS, see Open failures. The controller started it with the host-network override; step 1 was not rerun by me.
+- Step 2: `mise run e2e:spec -- --list tests/runs-feed.spec.ts` gave 3 tests, all from `runs-feed.spec.ts`. The task works as written; no change to the task definition.
+- Step 3: see `E2E audit`.
+- Step 4: the three specs are repaired as the brief says: three `All` clicks and their comment deleted, headings `Runs` renamed `Pipeline runs` (and the test title at `runs-feed.spec.ts:4`), the test `navigate project tabs` replaced by `move between the four project sections and keep the project header`. No assertion was weakened. `run-page.spec.ts` is not edited.
+- Step 5: `credentials.ts` (viewer user), `auth.ts` (`signIn`, `viewerPage`), `run.ts` (`createRun`, `deleteRun`), `README.md` (task row, test ids, expand button, viewer, fixtures, file-name rule).
+- Deviation from the brief: the two result files are named `<uuid>-result.json`, not `result.json`. `failing-results/b2c3d4e5-f6a7-8901-bcde-f12345678901-result.json` is the new file; `sample-results/result.json` was renamed (`git mv`) to `a1b2c3d4-e5f6-7890-abcd-ef1234567890-result.json`. With the name `result.json` the Allure CLI reads no test, so `failing-results` would show no `FAILING_TEST_NAME` for Tasks 4 to 6, and `run-page.spec.ts` fails (see `E2E audit`). The file content is as the brief says.
+- Step 6: run 1: 18 passed. Run 2: `login page`, `dashboard page`, `project overview`, `analytics page` passed; `report viewer` failed on pixels. The brief expected four pixel failures; only one happened because the other three stay under the 0.05 tolerance. No baseline was changed.
+- UI defects found: none. No `ui/` file changed.
+- Notable: `tsc` over `e2e/` reports errors in `playwright-upload.spec.ts` (lines 80, 86, 89: `number` and `string | null` arguments). They existed before and were not touched. `e2e/` has no `@types/node`, so `process` and `node:*` also report errors for every file; the new files add nothing else.
+- State: the stack `alluredeck-e2e` is left running (4 containers, UI on 7474, API on 5050).
