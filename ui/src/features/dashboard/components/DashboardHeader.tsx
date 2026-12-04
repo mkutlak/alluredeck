@@ -13,6 +13,8 @@ interface DashboardHeaderProps {
   onRefetch: () => void
   isAdmin: boolean
   onCreate: () => void
+  reorganizing: boolean
+  onReorganizeChange: (on: boolean) => void
 }
 
 export function DashboardHeader({
@@ -23,6 +25,8 @@ export function DashboardHeader({
   onRefetch,
   isAdmin,
   onCreate,
+  reorganizing,
+  onReorganizeChange,
 }: DashboardHeaderProps) {
   return (
     <PageHeader
@@ -34,6 +38,21 @@ export function DashboardHeader({
           <Button variant="outline" size="icon" onClick={onRefetch} aria-label="Refresh">
             <RefreshCw className={isFetching ? 'animate-spin' : ''} />
           </Button>
+          {isAdmin &&
+            (reorganizing ? (
+              <>
+                <span role="status" className="text-muted-foreground text-sm">
+                  Reorganizing projects
+                </span>
+                <Button variant="outline" onClick={() => onReorganizeChange(false)}>
+                  Done
+                </Button>
+              </>
+            ) : (
+              <Button variant="outline" onClick={() => onReorganizeChange(true)}>
+                Reorganize
+              </Button>
+            ))}
           {isAdmin && (
             <Button onClick={onCreate}>
               <Plus />

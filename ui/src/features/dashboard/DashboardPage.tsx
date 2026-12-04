@@ -20,6 +20,7 @@ import { useDocumentTitle } from '@/lib/useDocumentTitle'
 export function DashboardPage() {
   useDocumentTitle(`Projects — ${env.appTitle}`)
   const [createOpen, setCreateOpen] = useState(false)
+  const [reorganizing, setReorganizing] = useState(false)
   const [search, setSearch] = useState('')
   const [sortField, setSortField] = useState<SortField>('name')
   const [sortDir, setSortDir] = useState<SortDir>('asc')
@@ -147,12 +148,15 @@ export function DashboardPage() {
         onRefetch={() => void refetch()}
         isAdmin={isAdmin}
         onCreate={() => setCreateOpen(true)}
+        reorganizing={reorganizing}
+        onReorganizeChange={setReorganizing}
       />
 
       <DashboardTable
         rows={tree.rows}
         dndProjects={dndProjects}
         isAdmin={isAdmin}
+        reorganizing={reorganizing}
         search={search}
         onSort={handleSort}
         allProjects={allFlatProjects}

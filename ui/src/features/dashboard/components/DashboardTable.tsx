@@ -19,6 +19,7 @@ interface DashboardTableProps {
   rows: DashboardProjectEntry[]
   dndProjects: DndProject[]
   isAdmin: boolean
+  reorganizing: boolean
   search: string
   onSort: (field: SortField) => void
   allProjects?: readonly DashboardProjectEntry[]
@@ -32,6 +33,7 @@ export function DashboardTable({
   rows,
   dndProjects,
   isAdmin,
+  reorganizing,
   search,
   onSort,
   allProjects,
@@ -40,7 +42,7 @@ export function DashboardTable({
   onToggleExpand,
 }: DashboardTableProps) {
   return (
-    <DndProjectProvider projects={dndProjects}>
+    <DndProjectProvider projects={dndProjects} enabled={isAdmin && reorganizing}>
       <NoGroupDropZone />
       <Table>
         <TableHeader>

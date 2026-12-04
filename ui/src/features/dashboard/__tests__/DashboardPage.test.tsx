@@ -204,6 +204,38 @@ describe('DashboardPage', () => {
     expect(await screen.findByText('child-a')).toBeVisible()
   })
 
+  describe('reorganize mode', () => {
+    const draggableRows = () =>
+      screen
+        .getAllByRole('row')
+        .filter((row) => row.getAttribute('aria-roledescription') === 'draggable')
+
+    it('offers Reorganize to administrators only', async () => {
+      renderPage(['editor'])
+      await screen.findByRole('table')
+      expect(screen.queryByRole('button', { name: 'Reorganize' })).toBeNull()
+    })
+
+    it('makes rows draggable only between Reorganize and Done', async () => {
+      const user = userEvent.setup()
+      renderPage(['admin'])
+      await screen.findByRole('table')
+      expect(screen.queryByText('Reorganizing projects')).toBeNull()
+      expect(draggableRows()).toHaveLength(0)
+
+      await user.click(screen.getByRole('button', { name: 'Reorganize' }))
+      // dnd-kit renders its own hidden role="status" live region, so look the notice up by text.
+      expect(screen.getByText('Reorganizing projects')).toHaveAttribute('role', 'status')
+      expect(screen.queryByRole('button', { name: 'Reorganize' })).toBeNull()
+      expect(draggableRows().length).toBeGreaterThan(0)
+
+      await user.click(screen.getByRole('button', { name: 'Done' }))
+      expect(screen.queryByText('Reorganizing projects')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Reorganize' })).toBeInTheDocument()
+      expect(draggableRows()).toHaveLength(0)
+    })
+  })
+
   // Child slugs are unique only per parent, and the API resolves a slug top-level
   // first, then lowest id, so the dialogs must be handed the numeric id.
   describe('actions on a child whose slug another group also uses', () => {
