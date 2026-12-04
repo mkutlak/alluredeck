@@ -13,10 +13,13 @@ Branch: `dev-v2`, worktree `.worktrees/dev-v2`. No push, no merge into `main`.
 
 - 2026-12-04: Task 3 (E2E stack, fixtures, repair of the three specs) is done. Its commit is the one titled `test(e2e): repair the specs for the new shell and add viewer and run fixtures`. See `E2E audit` and the Task log.
 
+- 2026-12-04: Task 4 (navigation journeys) is done. Its commit is the one titled `test(e2e): cover the navigation journeys for administrator and viewer`. All 7 journeys passed on the first run; no UI defect.
+
 ## Next
 
 - Phase A review of tasks 1 and 2 (one review), then fix Critical and Important findings.
-- Task 4: the journeys spec on the fixtures of Task 3 (`createRun`, `viewerPage`). The stack `alluredeck-e2e` stays up; do not run `down`.
+- Phase B review of tasks 3 and 4 (one review).
+- Task 5 onwards. The stack `alluredeck-e2e` stays up; do not run `down`.
 
 ## Decisions (Martin, 2026-12-04)
 
@@ -27,7 +30,7 @@ Branch: `dev-v2`, worktree `.worktrees/dev-v2`. No push, no merge into `main`.
 ## Open failures
 
 - `e2e/tests/visual-regression.spec.ts`, test `report viewer`: fails on the screenshot (201698 pixels, ratio 0.22, tolerance 0.05). The other four tests of the file pass against the old baselines. Owner: Task 7 (`e2e:update-snapshots`).
-- Carried from Plan 1: nobody looked at the new shell in a browser. Owner: Tasks 4 to 7.
+- Carried from Plan 1: nobody looked at the new shell in a browser. Task 4 proved the navigation journeys in Chromium (7 passed). Still open: the responsive and visual checks of Tasks 5 to 7.
 - Docker on this machine (2026-12-04): containers on Docker's bridge network have no DNS, so `docker compose ... up --build` failed at `go mod download` (`lookup storage.googleapis.com on 192.168.15.5:53: ... connection refused`). Martin approved building on the host network through an UNCOMMITTED Compose override, `.superpowers/sdd/2026-12-04-runs-validation-and-e2e/compose-build-hostnet.yml`. It lives in the scratch folder and must never be committed. Start or rebuild all: `docker compose -p alluredeck-e2e -f docker/docker-compose.yml -f .superpowers/sdd/2026-12-04-runs-validation-and-e2e/compose-build-hostnet.yml up --build -d`. Rebuild only the UI: the same command with ` alluredeck-ui` at the end. Any other DNS or network failure in Docker: stop and report.
 
 ## Not checked when the plan was written
@@ -91,3 +94,11 @@ One entry per task: commits, test evidence, defects found.
 - UI defects found: none. No `ui/` file changed.
 - Notable: `tsc` over `e2e/` reports errors in `playwright-upload.spec.ts` (lines 80, 86, 89: `number` and `string | null` arguments). They existed before and were not touched. `e2e/` has no `@types/node`, so `process` and `node:*` also report errors for every file; the new files add nothing else.
 - State: the stack `alluredeck-e2e` is left running (4 containers, UI on 7474, API on 5050).
+
+### Task 4: navigation journeys
+
+- Commit: `test(e2e): cover the navigation journeys for administrator and viewer` (the SHA is in `git log`). One new file, `e2e/tests/navigation-journeys.spec.ts`; no `ui/` file and no fixture changed.
+- Run 1 (`mise run e2e:spec -- tests/navigation-journeys.spec.ts`): 7 passed (18.3 s). Final run after a small tidy of journey 4: 7 passed (18.9 s). Neighbours (`dashboard-navigation`, `runs-feed`): 9 passed.
+- The seven journeys: runs feed filter, failure and history round trip; projects expand and child entry; report under the project header; bookmarked contextual pages; administrator global pages and account menu; viewer role pages; unknown page and unknown project.
+- UI defects found: none.
+- Differences from the brief: none in the product. `suiteLabel` is `<groupSlug>/<suiteSlug>` as the brief assumes. Spec details the brief did not state: the link `FAILING_TEST_NAME` is matched with `exact: true`, because the row also holds a link named `Allure report for <test>`; the account menu is asserted as exactly three `menuitem` elements with the three names (order not asserted); the API Keys step also asserts the URL `/settings/api-keys`; `beforeAll` sets a 90 s timeout because report generation can exceed the 30 s default.
