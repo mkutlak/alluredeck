@@ -35,6 +35,25 @@ npx playwright show-trace e2e/test-results/<test-name>/trace.zip
 | `mise run e2e:clean` | Delete `test-results/`, `playwright-report/`, and `auth-state.json`; snapshot baselines are kept |
 | `mise run docs:screenshots` | Regenerate the documentation screenshots (see [Refreshing documentation screenshots](#refreshing-documentation-screenshots)) |
 
+## Specs and fixtures
+
+Specs in `tests/`:
+
+| Spec | What it covers |
+|------|----------------|
+| `dashboard-navigation.spec.ts` | Projects page, project sections, report viewer, framework toggle, attachments |
+| `runs-feed.spec.ts` | The Pipeline runs page: heading, empty state, sidebar round trip |
+| `run-page.spec.ts` | The run page: `#suite-` deep link, unknown run |
+| `navigation-journeys.spec.ts` | Seven journeys of the new shell for the administrator and the viewer: feed filters, expandable groups, report under the project header, bookmarked pages, role pages, unknown page and project |
+| `responsive.spec.ts` | No sideways scroll at 1024, 640 and 320 pixels; the drawer and the `Project section` select; touch targets of 44 by 44 pixels |
+| `accessibility.spec.ts` | axe scan of the main pages in both themes and at 320 pixels, navigation names, keyboard and focus, reduced motion |
+| `duplicate-child-slug.spec.ts`, `playwright-upload.spec.ts` | Child project labels and the Playwright upload API |
+| `visual-regression.spec.ts` | The five baselines below |
+
+Helpers in `fixtures/`: `auth.ts` (`authenticatedPage`, `viewerPage`), `project.ts` (`freshProject`), `run.ts` (`createRun`, `deleteRun`), `settled.ts` (`waitUntilSettled`: no request in flight and no skeleton), `alluredeck-client.ts` (API client), `credentials.ts`.
+
+The accessibility spec needs the development dependency `@axe-core/playwright` (exact version `4.14.1`, in `e2e/package.json` only).
+
 ## Visual regression
 
 `tests/visual-regression.spec.ts` compares viewport screenshots (not full-page) against baselines stored in `tests/visual-regression.spec.ts-snapshots/` (tolerance `maxDiffPixelRatio: 0.05`):
@@ -48,6 +67,8 @@ npx playwright show-trace e2e/test-results/<test-name>/trace.zip
 | `report-viewer-chromium-linux.png` | Report viewer |
 
 The baselines are Chromium-on-Linux renders. Update them with `mise run e2e:update-snapshots`, which runs in the same Docker image as `e2e:test`, so fonts and rendering match. Review and commit the changed PNGs.
+
+A bare `--update-snapshots` means `changed` in Playwright 1.61: a baseline that still matches within the tolerance is left alone. To renew all five, run `mise run e2e:spec -- --update-snapshots=all tests/visual-regression.spec.ts`, then `mise run e2e:update-snapshots` (it also gives the files under `e2e/tests` back to your user). Open each PNG before you commit it: a baseline that shows an error state, a loader, or a skeleton is a defect.
 
 The `report-viewer` baseline masks the report `<iframe>`, so it guards only AllureDeck's viewer chrome and does not change when the fixture report's contents change.
 
@@ -66,7 +87,7 @@ These are already wired in the codebase (Phase B.1):
 - `report-list` — root of `features/projects/ReportHistoryTable.tsx` (plus `report-row` on each row with `data-report-id={id}`)
 - `allure-iframe` — iframe on `features/reports/ReportViewerPage.tsx`
 - `view-toggle-playwright`, `view-toggle-allure` — framework toggle buttons on `ReportViewerPage.tsx`
-- `runs-feed` — root of `features/runs/RunsFeedPage.tsx`, the global "Runs" landing page at `/`
+- `runs-feed` — root of `features/runs/RunsFeedPage.tsx`, the global **Pipeline runs** landing page at `/`
 - `run-row` — `RunRow.tsx` root for each run in the feed (expandable; `run-row-toggle` expands it)
 - `run-suite-chip` — `RunSuiteChip.tsx` suite chip within a run row
 - `run-failures` — `RunFailures.tsx` root, shown for expanded rows with failing suites (`run-failure-group` and `run-failure-row` inside)
@@ -113,7 +134,7 @@ The task:
 2. **Boots an isolated stack** with `docker compose -p alluredeck-docs` (UI, API, and Postgres only), separate from your development data.
 3. **Seeds demo data** with `e2e/docs/seed-demo.ts`: a parent group `webshop` with the children `webshop-api`, `webshop-web`, and `webshop-mobile` across 12 pipeline runs, plus the standalone projects `payments-service` and `search-indexer`, with known issues, defects, webhooks, users, and API keys.
 4. **Backdates build timestamps** with `e2e/docs/finalize.sql`, because `builds.created_at` cannot be set through the API: each project's builds are spaced 6 hours apart, with the newest at the current time.
-5. **Captures the screenshots** with `e2e/docs/screenshots.spec.ts`, configured in `e2e/docs/playwright.config.ts` (1440×900 viewport, light theme, UTC), into `docs/screenshots/`.
+5. **Captures the screenshots** with `e2e/docs/screenshots.spec.ts`, configured in `e2e/docs/playwright.config.ts` (1440×900 viewport, light theme, UTC), into `docs/screenshots/`. The three `*-mobile.png` captures (`runs-feed-mobile`, `project-overview-mobile`, `navigation-mobile`) use a 390×844 viewport.
 6. **Tears the stack down** with `docker compose down -v`, also when a step fails.
 
 The default `e2e/playwright.config.ts` only runs `e2e/tests/`, so the screenshot spec never runs as part of `e2e:test`. Review the changed PNGs in `docs/screenshots/` before committing.

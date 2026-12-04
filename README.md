@@ -16,13 +16,13 @@
 ## Features
 
 - **Runs feed** — landing page listing CI runs across all project groups with a pass/fail verdict, branch and group filters kept in the URL, failures tagged new / inherited / environment, and a page per run
-- **Project management** — create, rename, delete projects; parent/child grouping with drag & drop; Projects table with Grouped and All views and pass rates; paginated API
+- **Project management** — create, rename, delete projects; parent/child grouping with drag & drop in a reorganize mode; one Projects table with expandable groups, one search, and pass rates; paginated API
 - **Analytics** — Status, Pass Rate and Duration trends, status distribution, failure categories, low-performing tests, flaky impact, top failure messages, suite pass rates, label breakdown
 - **Test timeline** — interactive D3 Gantt chart of parallel test execution with zoom, minimap, and keyboard navigation
 - **Build comparison** — diff two builds to see regressed / fixed / added / removed tests
 - **Defects** — fingerprint-grouped failure tracking with bulk classification and per-build summaries
 - **Known issues** — track known-failing tests by name with ticket links; matching failures are tagged in the runs feed
-- **Pipeline runs** — aggregate CI runs across child projects by pipeline ID, falling back to commit SHA; parent projects show a Pipeline Runs tab
+- **Pipeline runs** — aggregate CI runs across child projects by pipeline ID, falling back to commit SHA; a parent project shows only its Pipeline Runs
 - **Report history** — colour-coded table with per-build stats, pagination, CI metadata, view and delete actions
 - **Embedded report viewer** — Allure 2 & 3 reports rendered inline, with embedded Playwright trace viewer at `/trace/`
 - **Attachments** — browse a build's attachments grouped by test, filter by type and test status, preview images, logs, and video

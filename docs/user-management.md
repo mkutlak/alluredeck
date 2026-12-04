@@ -36,7 +36,7 @@ Roles are embedded in the JWT access token and re-checked on every request by th
 
 ![User Management](screenshots/user-management.png)
 
-Accessible at `/settings/users` (admin only). Non-admin users are redirected to their profile page.
+Accessible at `/settings/users` (admin only). The page is in the sidebar under **Administration**. Other users who open the address see **This page needs the admin role**, with links to Runs and Projects. There is no redirect.
 
 **Features:**
 

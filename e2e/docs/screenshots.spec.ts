@@ -314,4 +314,31 @@ test.describe('documentation screenshots', () => {
     await expect(page.getByText('GitLab CI uploader')).toBeVisible()
     await shot(page, 'api-keys.png')
   })
+
+  test.describe('phone width', () => {
+    test.beforeEach(async ({ authenticatedPage: page }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+    })
+
+    test('runs-feed-mobile.png', async ({ authenticatedPage: page }) => {
+      await page.goto('/')
+      await expect(page.getByTestId('runs-feed')).toBeVisible()
+      await expect(page.getByTestId('run-row').first()).toBeVisible()
+      await shot(page, 'runs-feed-mobile.png')
+    })
+
+    test('project-overview-mobile.png', async ({ authenticatedPage: page }) => {
+      await page.goto(`/projects/${WEB}`)
+      await expect(page.getByTestId('report-row').first()).toBeVisible()
+      await shot(page, 'project-overview-mobile.png')
+    })
+
+    test('navigation-mobile.png', async ({ authenticatedPage: page }) => {
+      await page.goto('/')
+      await expect(page.getByTestId('run-row').first()).toBeVisible()
+      await page.getByRole('button', { name: 'Toggle Sidebar' }).click()
+      await expect(page.getByRole('dialog').getByRole('navigation', { name: 'Main', exact: true })).toBeVisible()
+      await shot(page, 'navigation-mobile.png')
+    })
+  })
 })

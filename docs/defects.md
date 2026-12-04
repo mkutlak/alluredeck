@@ -80,7 +80,7 @@ Each defect record carries:
 
 ![Defects List](screenshots/defects-list.png)
 
-Open a project and click the **Defects** tab in the project header. Parent (group) projects have no Defects tab — open one of their child projects. The view is at `/projects/{id}/defects`.
+Open a project and click the section **Failures** in the project header. Defects is its first page; **Known Issues** is next to it in the local navigation. Parent (group) projects have no Failures section — open one of their child projects. The view is at `/projects/{id}/defects`.
 
 **Summary cards at the top:**
 
@@ -106,7 +106,7 @@ A trend chart below the cards shows defect counts per build over time.
 
 ## Build-Level View
 
-Open `/projects/{id}/builds/{build_id}/defects` directly. The UI does not link to this page — there is no entry for it in the Report History table or the project tabs — but the page and the matching API endpoints are available.
+Open `/projects/{id}/builds/{build_id}/defects` directly. The UI does not link to this page — there is no entry for it in the Report History table or the project navigation — but the page and the matching API endpoints are available.
 
 This view shows only the defects observed in a specific build, with summary badges for **Groups**, **Affected tests**, **New**, and **Regressions**.
 

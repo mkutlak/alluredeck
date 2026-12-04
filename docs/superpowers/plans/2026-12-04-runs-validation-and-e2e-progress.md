@@ -19,7 +19,11 @@ Branch: `dev-v2`, worktree `.worktrees/dev-v2`. No push, no merge into `main`.
 
 - 2026-12-04: Task 6 (accessibility scan, keyboard and reduced motion) is done. Its commit is the one titled `fix(ui): honour reduced motion and meet AA contrast, with an axe scan in both themes`. The scan found 7 failing colour pairs (light theme only), 3 kinds of name defect and one lost focus; all are fixed. See the Task log.
 
+- 2026-12-04: Task 7 (baselines, screenshots and docs) is done in two commits: `test(e2e): renew the visual baselines for the new shell` and `docs: refresh screenshots and navigation docs`. The whole suite passes (46), the 30 documentation captures pass (27 images changed, 3 new), and the docs text is in line with the product. See the Task log.
+
 ## Next
+
+- Task 8: the acceptance walk, the records and the handover. No stack is running (`alluredeck-e2e` and `alluredeck-docs` are removed; ports 7474 and 5050 are free).
 
 Resumed on 2026-12-04, in the evening.
 
@@ -27,8 +31,6 @@ Resumed on 2026-12-04, in the evening.
   - `createRun` now deletes its group and suite when it fails, and `deleteRun` deletes the group even when the suite delete throws.
   - Journey 1 now proves the branch filter: a second run on another branch, the exact `branch` value, and the one row of this run.
 - Phase A review (tasks 1 and 2) is done: approved. Nine minor findings wait for the final review; they are in the ledger `.superpowers/sdd/2026-12-04-runs-validation-and-e2e/progress.md`.
-- The stack `alluredeck-e2e` is running (UI on 7474, API on 5050).
-- Phase C review of tasks 5 and 6 comes next, then task 7 (baselines and the full run). Task 7 also has to renew the baselines for the colour changes of task 6.
 - DESIGN.md (untracked, main checkout) still holds the old light values of `primary`, `muted-foreground` and `card`; Martin updates it, see Task 6.
 
 ## Decisions (Martin, 2026-12-04)
@@ -39,7 +41,7 @@ Resumed on 2026-12-04, in the evening.
 
 ## Open failures
 
-- `e2e/tests/visual-regression.spec.ts`, test `report viewer`: fails on the screenshot (201698 pixels, ratio 0.22, tolerance 0.05). The other four tests of the file pass against the old baselines. Owner: Task 7 (`e2e:update-snapshots`).
+- Task 7 step 4: the screenshots were taken with a hand-run copy of the task `docs:screenshots` (`.superpowers/sdd/2026-12-04-runs-validation-and-e2e/docs-screenshots-hostnet.sh`, uncommitted), because `mise run docs:screenshots` builds on the bridge network and fails on the Docker DNS fault (`getaddrinfo EAI_AGAIN registry.npmjs.org`, `Dockerfile.api` line 6; a prebuilt host-network image does not help, because BuildKit puts the network mode in the cache key). Approved by Martin on 2026-12-04. The next refresh of the screenshots on this machine needs the same copy.
 - Task 6 left three known gaps outside its page list (the brief fixes the list; none is a failure of the spec):
   - `text-primary` text on a card is 4.46:1 (card 93%), a little under 4.5. No scanned page has it. One more step of `--primary` (51%) gives 4.6.
   - A sharded failing suite chip (`RunSuiteChip`, "across N shards") still has a name that does not contain its visible text (WCAG 2.5.3). The scan data has no sharded run. The unsharded chip is fixed.
@@ -198,3 +200,19 @@ One entry per task: commits, test evidence, defects found.
 - Spec edits outside the new file: `e2e/tests/responsive.spec.ts` uses the shared wait `waitUntilSettled` (`e2e/fixtures/settled.ts`), and its touch test names the Search button `Search Ctrl K` (the name changed, Linux Chromium in Docker).
 - Differences from the brief: `reducedMotion` goes through `contextOptions`, see above. Test 1 is five tests (admin pages, `/admin` as the viewer, and the drawer at 320 pixels; each in two themes), because one test cannot use both `authenticatedPage` and `viewerPage`. Test 2 also asserts a minimum number of navigations (1 on `/`, 4 on `/defects`) so an empty list cannot pass. The brief's step 5 command lacks the Compose override; the constraints file wins.
 - Concerns for Martin: (1) muted-foreground moved 15 points (59 to 44%), the smallest step for 4.5:1 on a card, so it now sits close to `--fact` (41%); the two kinds of secondary text hardly differ in the light theme. (2) The three gaps under `Open failures`. (3) DESIGN.md: `Control Blue Light`, the surface and the muted text carry old values. (4) The visual baselines change more than before; Task 7 renews them.
+
+### Task 7: baselines, screenshots and docs
+
+- Commit 1: `54a188c` test(e2e): renew the visual baselines for the new shell (the five PNG files only).
+- Commit 2: `docs: refresh screenshots and navigation docs` (the SHA is in `git log`). Files: `e2e/docs/screenshots.spec.ts`, 30 files under `docs/screenshots/`, `README.md`, `docs/features.md`, `docs/defects.md`, `docs/user-management.md`, `e2e/README.md`, and this file.
+- Step 1, run 1, `mise run e2e:spec` (whole suite): 45 passed, 1 failed. The one failure is the pixel comparison of `visual-regression` `report viewer` (201737 pixels, ratio 0.22). No other test failed. The other four baselines still matched within 0.05.
+- Run 2, `mise run e2e:spec -- --update-snapshots=all tests/visual-regression.spec.ts`: 5 passed; all five PNG files were rewritten. Run 3, `mise run e2e:update-snapshots`: 46 passed; all five files belong to the user `mkutlak`. Run 4, `mise run e2e:test` (report upload): 46 passed (2.4 min).
+- Renewed baselines (each `-chromium-linux.png`, each opened): `login-page` (the login card), `dashboard` (the new shell, `Projects` highlighted, the one table of four rows, `Reorganize`, `New project`), `project-overview` (breadcrumb, project name, summary chips, four sections with `Overview` current, report table), `analytics` (`Trends` current, local navigation `Analytics` and `Timeline`, KPI cards, two charts), `report-viewer` (project header, `Back to Overview`, viewer toolbar, masked frame). None shows an error, a loader or a skeleton.
+- Step 2: `docker compose -p alluredeck-e2e -f docker/docker-compose.yml down -v` ran once. Containers, volumes and network are removed.
+- Step 3: three tests in a `phone width` group at the end of `e2e/docs/screenshots.spec.ts` (viewport 390 by 844): `runs-feed-mobile.png`, `project-overview-mobile.png`, `navigation-mobile.png`.
+- Step 4: `mise run docs:screenshots` failed twice on the DNS fault (see Open failures). The hand-run copy of the task passed: 30 passed (1.2 min), exit 0, the stack `alluredeck-docs` removed by the script, ports free. No locator had to change: all 27 old captures passed against the new UI without an edit.
+- Screenshots changed (27): `admin-monitor`, `analytics-details`, `analytics-trends`, `api-keys`, `attachments`, `build-comparison`, `dashboard`, `defects-detail`, `defects-list`, `known-issues`, `login`, `pipeline-runs`, `project-actions-menu`, `project-overview`, `report-history`, `report-viewer`, `run-page`, `runs-feed`, `search`, `send-results`, `test-history`, `timeline`, `trace-viewer`, `user-management`, `user-profile`, `webhook-edit`, `webhooks-list`. Added (3): `runs-feed-mobile`, `project-overview-mobile`, `navigation-mobile`. `gopher_deck.png` is not generated and not touched. All 30 were opened: the new shell (groups Work, Integrations, Administration; `AllureDeck` in the top bar (the icon only on the phone captures); the footer `v0.51.1`), no loader, toast or error. The login page has no shell. `user-profile`, `api-keys` and the two dialogs have no highlighted sidebar item or a dimmed one, as designed.
+- Every image link in `README.md` and `docs/*.md` points to a file that exists (33 links).
+- Docs files edited: `README.md` (lines 19 and 25), `docs/features.md` (API Keys, Runs Feed, Projects Page, Project Hierarchy & Grouping, Project Overview, Analytics, Known Issues, Defects, Timeline, Attachments, Test History, Build Comparison, Pipeline Runs, Trace Viewer, Project Actions Menu, Navigation & UI, Branch management; the three mobile images), `docs/defects.md`, `docs/user-management.md`, `e2e/README.md` (specs and fixtures list, `@axe-core/playwright` 4.14.1, `update-snapshots=all`, `Pipeline runs`, the 390 by 844 captures). `CHANGELOG.md` and `.claude/rules/e2e-tests.md` are not edited.
+- Seen in the images, not fixed (not in the brief): (1) the heading focus ring shows around the project name in 10 images and in 2 baselines (`project-overview`, `analytics`), because the captures open each page by address with no click; (2) the Defects page shows `Defect trends coming soon`, while `docs/features.md` and `docs/defects.md` (line 94) still describe a build trend chart, and this was true before the branch; (3) the Projects page says `3 projects` above six rows (it counts the top-level entries).
+- UI defects found: none. No `ui/` file changed.

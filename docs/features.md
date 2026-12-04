@@ -97,7 +97,7 @@ API keys allow programmatic access from CI/CD pipelines without exposing usernam
 - Maximum 5 keys per user
 - Optional expiry: presets of 30d, 90d (default), 180d, 1 year, or never, or a custom date
 
-**Management:** Open **Administration → API Keys** in the sidebar, use "API Keys" in the user menu (top-right), or visit `/settings/api-keys`. The page lists each key's name, prefix, role, expiry, last use, and creation date; create and delete keys from there. The create dialog also has an **Allow MCP writes** checkbox, which lets the key create [MCP proposals](operations/mcp-server.md). Restricting a key to specific projects (`project_ids`) is available through the API only.
+**Management:** Open **API Keys** in the account menu (the person icon in the top bar), or visit `/settings/api-keys`. The sidebar has no link to it. The page lists each key's name, prefix, role, expiry, last use, and creation date; create and delete keys from there. The create dialog also has an **Allow MCP writes** checkbox, which lets the key create [MCP proposals](operations/mcp-server.md). Restricting a key to specific projects (`project_ids`) is available through the API only.
 
 **CI/CD usage:**
 
@@ -115,7 +115,9 @@ curl -X POST "https://alluredeck.example.com/api/v1/projects/my-project/results"
 
 ![Runs Feed](screenshots/runs-feed.png)
 
-The Runs feed is the landing page after login (`/`, sidebar → Home → Runs). It lists CI runs across all [project groups](#project-hierarchy--grouping), newest first, so a developer can see whether their pipeline passed and what broke.
+The Runs feed is the landing page after login (`/`, sidebar → Work → Runs). The page is titled **Pipeline runs**. It lists CI runs across all [project groups](#project-hierarchy--grouping), newest first, so a developer can see whether their pipeline passed and what broke.
+
+If the request fails, the page shows **Could not load runs** with a **Retry** button; your filters are kept. When a refresh fails while runs are on screen, the rows stay.
 
 A **run** is everything the child projects of one group uploaded under the same CI pipeline ID (or the same commit SHA when no pipeline ID was sent). A run that uploaded several suites, or a suite sharded across parallel CI jobs, is one row. Only builds in child projects of a group appear; uploads to standalone projects do not. Uploads need `ci_pipeline_id` or `ci_commit_sha` (see [Pipeline Runs](#pipeline-runs)).
 
@@ -164,6 +166,10 @@ A bare `/` applies the groups you last selected (stored as the `runsFeedGroupIds
 
 **Keyboard:** while focus is in the list, `j` and `k` move between rows.
 
+![Runs Feed on a phone](screenshots/runs-feed-mobile.png)
+
+On a phone the sidebar is a drawer (see [Navigation & UI](#navigation--ui)) and the page fits the screen without scrolling sideways.
+
 ### Run Page
 
 ![Run Page](screenshots/run-page.png)
@@ -202,14 +208,16 @@ The output is labelled an **"AI hypothesis"** and carries a **"verify before act
 
 ![Projects Page](screenshots/dashboard.png)
 
-The Projects page (`/projects`, sidebar → Home → Projects) lists every project in a table. `/dashboard` redirects here.
+The Projects page (`/projects`, sidebar → Work → Projects) lists every project in one table. `/dashboard` redirects here.
 
 **Columns** (click a header to sort):
 - **Name** — project display name; group rows show a folder icon
 - **Type** — `Allure`, `Playwright`, or `Group`
 - **Pass Rate** — the latest build's pass rate (a group shows its aggregate), colour-coded: green >= 90%, orange 70-89%, red < 70%, `—` when nothing could be rated. Skipped tests are excluded from the denominator
 
-**Controls:** a search box that filters by name, a **Grouped / All** toggle, a refresh button, and, for admins, **New project**. In **Grouped** mode (default) groups come first; a chevron expands a group's children in place, and clicking the group drills down (`/projects?group={id}`) to show only its children. **All** shows a flat list of standalone projects and group children; group rows are left out. Admins also get a ⋯ menu per row (see [Project Management](#project-management)).
+**One table:** groups (parent projects) come first, then standalone projects, each sorted by the column you chose. A chevron expands a group's children in place. A group's name is a link to its project page (`/projects/{id}`). Opening `/projects?group={id}` shows the page with that group expanded.
+
+**Controls:** one search box, a refresh button, and, for admins, **Reorganize** and **New project**. The search matches the names of groups and of children. A group that matches keeps all its children (expand it to see them); a group with only matching children shows just those, already expanded. When nothing matches, the table says `No projects match "<search>"`. Admins also get a ⋯ menu per row (see [Project Management](#project-management)).
 
 ---
 
@@ -223,15 +231,15 @@ Projects are the top-level organisational unit. Each project has a unique slug (
 
 ### Project Hierarchy & Grouping
 
-Projects can be organised into one-level **parent / child** relationships. A parent project acts as a group; its children are the actual test suites. This is useful when a single CI pipeline runs multiple suites (e.g. `api-tests`, `ui-tests`, `contract-tests`) and you want to aggregate them under one group — and then view them per run in the [Runs Feed](#runs-feed) and on the group's [Pipeline Runs](#pipeline-runs) tab.
+Projects can be organised into one-level **parent / child** relationships. A parent project acts as a group; its children are the actual test suites. This is useful when a single CI pipeline runs multiple suites (e.g. `api-tests`, `ui-tests`, `contract-tests`) and you want to aggregate them under one group — and then view them per run in the [Runs Feed](#runs-feed) and on the group's [Pipeline Runs](#pipeline-runs) page.
 
 **Rules:**
 - Hierarchy is **exactly one level deep** — a parent cannot itself be a child, and a child cannot have its own children
 - A project cannot be re-parented if it already has children (enforced server-side with `409 Conflict`)
 
-**Projects page grouping:** In **Grouped** view (default) parent projects appear first with a folder icon and are not links — a chevron expands the group in place, and clicking the group drills down to show only that parent's children. Switch to **All** to see a flat list of standalone projects and children regardless of hierarchy; group rows are left out. Opening a parent project (from search or a run) lands on its Pipeline Runs tab.
+**Projects page grouping:** The Projects page is one table. Parent projects come first with a folder icon, and a chevron expands the group in place. A parent's name is a link: it opens the parent's [Pipeline Runs](#pipeline-runs) page, as does opening a parent from search or a run. The table shows a project's `display_name` when one is set.
 
-**Drag & drop grouping:** On the Projects page, drag a project row onto a top-level project row to nest it; the target becomes a group once it has a child. While you drag a child, a "Drop here to remove from group" zone appears — drop on it to un-parent. A toast offers **Undo**. A project that already has children cannot be dragged. **Move to group…** in the row menu does the same without dragging. The underlying move calls `PUT /projects/{id}/parent` (to nest) or `DELETE /projects/{id}/parent` (to un-parent).
+**Drag & drop grouping:** Admins first click **Reorganize** on the Projects page; **Done** ends the mode. Rows cannot be dragged outside it. In the mode, drag a project row onto a top-level project row to nest it; the target becomes a group once it has a child. While you drag a child, a "Drop here to remove from group" zone appears — drop on it to un-parent. A toast offers **Undo**. A project that already has children cannot be dragged. **Move to group…** in the row menu does the same without dragging. The underlying move calls `PUT /projects/{id}/parent` (to nest) or `DELETE /projects/{id}/parent` (to un-parent).
 
 **API endpoints:**
 
@@ -255,7 +263,11 @@ The UI labels a child project as `parent/child` through the `formatProjectLabel(
 
 ![Project Overview](screenshots/project-overview.png)
 
-Opening a project lands on its Overview tab, a summary of the latest build on the selected branch. (A parent project has no Overview: its first tab is [Pipeline Runs](#pipeline-runs).)
+Opening a project lands on its Overview, the first of its four sections (see [Navigation & UI](#navigation--ui)). It summarises the latest build on the selected branch. (A parent project has no Overview: its only section is [Pipeline Runs](#pipeline-runs).)
+
+On a phone the page header, the summary chips and the report table fit the screen. A select named **Project section** replaces the row of sections.
+
+![Project Overview on a phone](screenshots/project-overview-mobile.png)
 
 **Stat chips:**
 - **Pass rate** — passed / (total − skipped) of the latest build
@@ -270,7 +282,7 @@ Opening a project lands on its Overview tab, a summary of the latest build on th
 - **Failure Categories** — Allure categories with failed / broken / total counts
 - **Flaky Tests** — flaky tests of the latest build, with a "View flaky impact" link to [Analytics](#analytics)
 
-**Branch filter:** A selector in the filter row above the report table lets you filter history by branch. All known branches are listed. The selection is shared with the Analytics and Timeline tabs.
+**Branch filter:** A selector in the filter row above the report table lets you filter history by branch. All known branches are listed. The selection is shared with the Analytics and Timeline pages.
 
 ### Report History
 
@@ -297,7 +309,7 @@ The paginated report history table shows all generated reports for the selected 
 
 ![Analytics Trends](screenshots/analytics-trends.png)
 
-The Analytics tab surfaces trend charts and detail views for understanding test suite performance across builds. Analytics data is computed server-side and supports branch filtering via the branch selector in the filter row.
+The Analytics page (section **Trends**) surfaces trend charts and detail views for understanding test suite performance across builds. Analytics data is computed server-side and supports branch filtering via the branch selector in the filter row.
 
 **KPI row:** Pass Rate, Total Tests, Avg Duration, and Failed, each with a sparkline of the last 10 builds.
 
@@ -325,7 +337,7 @@ The Analytics tab surfaces trend charts and detail views for understanding test 
 
 ![Known Issues](screenshots/known-issues.png)
 
-Known Issues lets you mark test cases that are currently broken by design — flaky tests, tests blocked by a known bug, or tests pending a fix.
+Known Issues is a page of the section **Failures**, next to Defects. It lets you mark test cases that are currently broken by design — flaky tests, tests blocked by a known bug, or tests pending a fix.
 
 **Features:**
 - **Create / edit / delete** known issues with a test name, optional ticket URL, and optional description
@@ -346,7 +358,7 @@ Defects group repeat test failures by **error fingerprint**, so a cluster of tes
 
 Each defect has a fingerprint, a category (`product_bug`, `test_bug`, `infrastructure`, `to_investigate`), a resolution (`open`, `fixed`, `muted`, `won't fix`), first/last seen build, occurrence count, and an optional link to a Known Issue.
 
-The project-level view (the **Defects** tab) shows summary stat cards (Open, Fixed, Muted, Regressions), a build trend chart, and a filterable/sortable/paginated table. Clicking a row opens an inline detail drawer. Bulk actions let you set category or resolution across many defects at once. A build-scoped view at `/projects/{id}/builds/{buildId}/defects` shows only defects from a specific build; nothing in the UI links to it yet.
+The project-level view (the **Defects** page, the first page of section **Failures**) shows summary stat cards (Open, Fixed, Muted, Regressions), a build trend chart, and a filterable/sortable/paginated table. Clicking a row opens an inline detail drawer. Bulk actions let you set category or resolution across many defects at once. A build-scoped view at `/projects/{id}/builds/{buildId}/defects` shows only defects from a specific build; nothing in the UI links to it yet.
 
 See [Defects](defects.md) for the full fingerprinting explanation, field reference, filter options, and API endpoints.
 
@@ -356,7 +368,7 @@ See [Defects](defects.md) for the full fingerprinting explanation, field referen
 
 ![Test Execution Timeline](screenshots/timeline.png)
 
-The Timeline tab renders an interactive D3.js-powered Gantt chart of the latest test run, visualising how tests were distributed across parallel workers. Filters above the chart select the branch and, with a date range, the number of builds to include.
+The Timeline page (section **Trends**, next to Analytics) renders an interactive D3.js-powered Gantt chart of the latest test run, visualising how tests were distributed across parallel workers. Filters above the chart select the branch and, with a date range, the number of builds to include.
 
 **Features:**
 - **Zoomable SVG chart** — pan and zoom to inspect individual tests in large suites (400+ tests)
@@ -376,7 +388,7 @@ This view is especially useful for identifying bottlenecks in parallel test suit
 
 ![Attachments](screenshots/attachments.png)
 
-The Attachments tab (`/projects/{id}/attachments`) lists the files attached to a report's tests — screenshots, logs, videos, and Playwright traces — grouped by test. Parent projects do not have this tab.
+The Attachments page (`/projects/{id}/attachments`, section **Artifacts**) lists the files attached to a report's tests — screenshots, logs, videos, and Playwright traces — grouped by test. Parent projects do not have this page.
 
 **Features:**
 - **Report picker** — defaults to the latest report; choose any other report from the dropdown
@@ -398,7 +410,7 @@ The Attachments tab (`/projects/{id}/attachments`) lists the files attached to a
 
 ![Test History](screenshots/test-history.png)
 
-The Test History page (`/projects/{id}/tests?history_id={history_id}&branch={branch}`) shows the cross-build execution history of a single test case. There is no Tests tab: open it from a failing test's name in the [Runs Feed](#runs-feed) or on the [Run Page](#run-page), which pass the test's history ID and the run's branch.
+The Test History page (`/projects/{id}/tests?history_id={history_id}&branch={branch}`) shows the cross-build execution history of a single test case. It has no entry in the project navigation: open it from a failing test's name in the [Runs Feed](#runs-feed) or on the [Run Page](#run-page), which pass the test's history ID and the run's branch.
 
 **Features:**
 - One row per build where the test appeared: build number, status (with a flaky badge and retry count), duration, date, and short commit SHA
@@ -421,7 +433,9 @@ Select two builds from the Report History table and click "Compare Selected" to 
 - **Added** — tests present in Build B but not in Build A
 - **Removed** — tests present in Build A but not in Build B
 
-**Filter tabs:** Click any category card to filter the table to that subset. The "All" tab shows everything.
+**Filters:** Click any category card to filter the table to that subset. The "All" filter shows everything.
+
+A **Back to ...** link above the page returns to the page that opened the comparison (the Overview when there is none).
 
 **Table columns:** Test Name, Build A status, Build B status, Category (Regressed / Fixed / Added / Removed), Duration delta.
 
@@ -431,18 +445,18 @@ Select two builds from the Report History table and click "Compare Selected" to 
 
 ![Pipeline Runs](screenshots/pipeline-runs.png)
 
-Pipeline Runs is the only tab of a **parent project** (see [Project Hierarchy & Grouping](#project-hierarchy--grouping)). It shows the same runs the [Runs Feed](#runs-feed) lists, scoped to one group: every child project's builds, grouped by **CI pipeline ID**, falling back to the **commit SHA** when a build has no pipeline ID.
+Pipeline Runs is the only section of a **parent project** (see [Project Hierarchy & Grouping](#project-hierarchy--grouping)). It shows the same runs the [Runs Feed](#runs-feed) lists, scoped to one group: every child project's builds, grouped by **CI pipeline ID**, falling back to the **commit SHA** when a build has no pipeline ID.
 
-Typical use case: a single CI pipeline runs `API tests` and `UI tests` as separate child projects under a `my-service` parent. When a pipeline finishes, the Pipeline Runs tab shows one card for it with both suites and a cross-suite aggregate.
+Typical use case: a single CI pipeline runs `API tests` and `UI tests` as separate child projects under a `my-service` parent. When a pipeline finishes, the Pipeline Runs page shows one card for it with both suites and a cross-suite aggregate.
 
-**When the tab appears:** Only on parent projects that have at least one child project. A parent shows no other tab: Analytics, Defects, Timeline, Known Issues, and Attachments are hidden, and the index page is labelled Pipeline Runs in place of Overview. Child and standalone projects do not have this tab.
+**When it appears:** Only on parent projects that have at least one child project. A parent shows no other section: Failures, Trends, and Artifacts are hidden, and the index page is labelled Pipeline Runs in place of Overview. Child and standalone projects do not have it.
 
 **Run cards** (a list, newest first):
 - **Header** — `Pipeline {id}` (linked to the CI pipeline when a URL was sent) with the short commit SHA, or just the short SHA (linked to the CI build) when there is no pipeline ID; a branch badge; the timestamp
 - **Summary line** — verdict glyph (see the [Runs Feed](#runs-feed) table), `N/M suites passing` or `awaiting N suites`, the failed-test count (or the failing-suite count when a suite's report could not be read), the overall pass rate, and the duration
 - Click a card to expand a grid of its suites: suite name, pass-rate badge with status icon, test count, and failed count. Each suite links to the child project
 
-**Filters:** The tab has no branch selector of its own; it applies the branch saved with your preferences when that branch exists in the group. Paginated, 10 runs per page.
+**Filters:** The page has no branch selector of its own; it applies the branch saved with your preferences when that branch exists in the group. Paginated, 10 runs per page.
 
 **Prerequisite:** Child project uploads must carry CI metadata, as query parameters on `POST /projects/{id}/results`: `ci_pipeline_id` (and optionally `ci_pipeline_url`), and/or `ci_commit_sha`, plus `ci_branch`. Without a pipeline ID or a commit SHA, builds can't be grouped into a run.
 
@@ -506,7 +520,7 @@ For Playwright projects, a **Playwright / Allure** toggle in the viewer toolbar 
 
 ![Trace Viewer](screenshots/trace-viewer.png)
 
-Playwright `trace.zip` files attached to a test render inline in AllureDeck's **embedded trace viewer** — no download required. The trace viewer is served as static assets from `/trace/` (populated at build time from `playwright-core`). Open a trace from the [Attachments](#attachments) tab (rows with a `TRACE` badge): the UI route `/projects/{id}/trace/{source}?reportId={reportId}` embeds `/trace/index.html` and injects the trace file URL as a query parameter. The page header shows the test name, its status, and the build, with **previous / next trace** buttons for the build's other traces, **Download**, and **Close**.
+Playwright `trace.zip` files attached to a test render inline in AllureDeck's **embedded trace viewer** — no download required. The trace viewer is served as static assets from `/trace/` (populated at build time from `playwright-core`). Open a trace from the [Attachments](#attachments) page (rows with a `TRACE` badge): the UI route `/projects/{id}/trace/{source}?reportId={reportId}` embeds `/trace/index.html` and injects the trace file URL as a query parameter. The page header shows the test name, its status, and the build, with **previous / next trace** buttons for the build's other traces and **Download**. The project header stays above the viewer, with a **Back to ...** link to the page that opened it.
 
 No authentication is required to load `/trace/` (it's pure static HTML/JS), but the trace file URL it opens resolves through AllureDeck's authenticated attachment endpoint, so traces remain protected by the normal access controls.
 
@@ -525,7 +539,7 @@ The embedded trace viewer static assets live under `/trace/` on the server and a
 
 ![Project Actions Menu](screenshots/project-actions-menu.png)
 
-The ⋯ **Project actions** button sits in the page header of every project, next to the tabs. It is visible to editors and admins; viewers do not see it. Entries depend on the user's role and the project type:
+The ⋯ **Project actions** button sits in the page header of every project, beside the sections. It is visible to editors and admins; viewers do not see it. Entries depend on the user's role and the project type:
 
 | Item | Action | Minimum Role |
 |------|--------|-------------|
@@ -653,35 +667,44 @@ When the [MCP server](operations/mcp-server.md) is enabled (`mcp_enabled`), admi
 
 ## Navigation & UI
 
-**Sidebar:** The collapsible left sidebar has two groups and shows the app version in its footer:
+**Sidebar:** The collapsible left sidebar has three groups and shows the app version in its footer. The item of the page you are on is highlighted; a project page highlights **Projects**.
 
-- **Home** — **Runs** (`/`, the [Runs Feed](#runs-feed)) and **Projects** (`/projects`, the [Projects Page](#projects-page))
-- **Administration** — **System Monitor** (`/admin`, admin only), **Pending Proposals** (`/admin/proposals`, admin only, shown only when the MCP server is enabled), **API Keys** (`/settings/api-keys`), **Users** (`/settings/users`, admin only), and **Webhooks** (`/settings/webhooks`, editor+)
+- **Work** — **Runs** (`/`, the [Runs Feed](#runs-feed)) and **Projects** (`/projects`, the [Projects Page](#projects-page))
+- **Integrations** — **Webhooks** (`/settings/webhooks`, editor+)
+- **Administration** — **System Monitor** (`/admin`, admin only), **Pending Proposals** (`/admin/proposals`, admin only, shown only when the MCP server is enabled), and **Users** (`/settings/users`, admin only)
 
-Collapse the sidebar with the toggle button in the header to maximise the main content area.
+A group with no item you may open is not shown. **API Keys** is not in the sidebar; it is in the account menu (see Top bar below).
 
-**Project tabs:** A project's navigation is a row of tabs in its page header, in this order:
+Collapse the sidebar with the toggle button in the header to maximise the main content area. On screens narrower than 1024 pixels the sidebar is a drawer: the toggle opens it, choosing a destination closes it, and focus returns to the toggle.
 
-1. Overview
-2. Analytics
-3. Defects
-4. Timeline
-5. Known Issues
-6. Attachments
+![Navigation drawer on a phone](screenshots/navigation-mobile.png)
 
-The [Project Actions Menu](#project-actions-menu) (⋯) sits beside the tabs. The report viewer, [Build Comparison](#build-comparison), [Test History](#test-history), and [Trace Viewer](#trace-viewer) are reached from links rather than tabs.
+**Project sections:** A project page has the project name as its heading, the summary chips, and a row of four sections in its page header:
 
-**Parent projects:** When the selected project is a **parent** (has children — see [Project Hierarchy & Grouping](#project-hierarchy--grouping)), its only tab is [Pipeline Runs](#pipeline-runs) in place of Overview. Analytics, Defects, Timeline, Known Issues, and Attachments are hidden.
+1. **Overview** — the latest build and the report history
+2. **Failures** — **Defects** and **Known Issues**
+3. **Trends** — **Analytics** and **Timeline**
+4. **Artifacts** — **Attachments**
 
-**Breadcrumbs:** A breadcrumb bar under the top bar shows where you are (`Projects / group / project / Overview / Report #N`, or `Runs / group / run` on a run page). The root **Projects** crumb links to `/projects`. It is hidden on the Runs feed and on the Administration pages (`/admin`, `/settings/*`).
+Failures and Trends have more than one page, so a second row, the local navigation, lists their pages below the sections. It is named after the current section and exists only in those two sections. Below 640 pixels a select named **Project section** replaces the row of sections.
 
-**Top bar:** The top navigation bar is fixed above the main content and contains (left to right): the sidebar toggle, the AllureDeck favicon/home link, a flexible spacer, a **Search** trigger (⌘K / Ctrl+K), a **Create** (+) button for admins (new project), the **theme toggle** (light/dark, Catppuccin Latte/Mocha), and the **user menu** (username, role, Profile, API Keys, Users for admins, Sign out).
+The [Project Actions Menu](#project-actions-menu) (⋯) sits beside the sections. The report viewer, [Build Comparison](#build-comparison), [Test History](#test-history), and [Trace Viewer](#trace-viewer) are reached from links rather than sections. They keep the project header and add a **Back to ...** link to the page that opened them.
+
+**Parent projects:** When the selected project is a **parent** (has children — see [Project Hierarchy & Grouping](#project-hierarchy--grouping)), its only section is [Pipeline Runs](#pipeline-runs) in place of Overview. Failures, Trends, and Artifacts are hidden.
+
+**Unknown projects:** A project that does not exist shows **Project not found**. A failed request shows **Could not load the project** with **Retry**. Neither shows a toast or redirects.
+
+**Pages above your role:** A page that needs a higher role than yours (for example `/settings/users` for a viewer) shows **This page needs the `<role>` role** with the links **Go to Runs** and **Go to Projects**. There is no redirect.
+
+**Breadcrumbs:** A breadcrumb bar under the top bar shows where you are (`Projects / group / project / Overview`, `Projects / project / Trends / Analytics`, `Projects / project / Report #N`, or `Runs / group / run` on a run page). The root **Projects** crumb links to `/projects`. Administration and Integrations pages show `Administration / Users`, `Integrations / Webhooks`, and so on. The bar is hidden when the trail has one item, as on the Runs feed, the Projects page, the profile, and API Keys.
+
+**Top bar:** The top navigation bar is fixed above the main content and contains (left to right): the sidebar toggle, the **AllureDeck** home link (the text is hidden below 640 pixels), a flexible spacer, a **Search** trigger (⌘K / Ctrl+K), a **Create** (+) button for admins (new project), the **theme toggle** (light/dark, Catppuccin Latte/Mocha), and the **account menu** (username, role, **Profile**, **API Keys**, Sign out). Users is not in the account menu; it is in the sidebar.
 
 **Theme toggle:** The moon/sun icon in the top bar switches between light and dark mode (Catppuccin Latte/Mocha colour scheme). The default follows the system setting.
 
 **Global search (⌘K):** See [Global Search](#global-search).
 
-**Branch management:** The branch selector in the filter row of the Overview, Analytics, and Timeline tabs filters all history and stats to the selected branch. The selected branch is remembered per user across sessions. The Runs feed has its own branch filter, kept in the URL.
+**Branch management:** The branch selector in the filter row of the Overview, Analytics, and Timeline pages filters all history and stats to the selected branch. The selected branch is remembered per user across sessions. The Runs feed has its own branch filter, kept in the URL.
 
 **Keyboard shortcuts:**
 - **Cmd+K / Ctrl+K** — Open global search palette
