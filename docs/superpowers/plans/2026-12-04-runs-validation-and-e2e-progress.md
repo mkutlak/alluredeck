@@ -23,6 +23,8 @@ Branch: `dev-v2`, worktree `.worktrees/dev-v2`. No push, no merge into `main`.
 
 - 2026-12-04: Task 8 (gate, review and handoff) is done. The gates pass, the whole-branch review says ready to merge (no Critical, no Important finding), and every acceptance criterion has evidence (see `Acceptance criteria`). Both plans are complete. `dev-v2` waits for Martin's merge.
 
+- 2026-12-04: Task 9 (follow-up changes that Martin chose after the review) is done in six commits, `82d1aad` to `1dbea4b`: drawer focus goes to the page heading, the slug redirect keeps focus, `--primary` 51%, no `Go to Runs` link on the runs error state, `run-page.spec.ts` on the run fixture, the e2e rules file. The suite passes (49), baselines and screenshots are renewed. See the Task log.
+
 ## Next
 
 - Martin merges `dev-v2` into `main` (one merge; a push to `main` releases). No agent merges or pushes.
@@ -45,14 +47,12 @@ Branch: `dev-v2`, worktree `.worktrees/dev-v2`. No push, no merge into `main`.
   - Status badges (`STATUS_BADGE_CLASSES`) put the status colour on its own 15% tint; by the note in `RunSuiteChip` the red one is 3.75:1 by day. No scanned page shows one.
 - Settled: "nobody looked at the new shell in a browser" (carried from Plan 1). Tasks 4 to 7 ran it in Chromium: 46 of 46 E2E tests, 30 of 30 documentation captures.
 - The new specs (`navigation-journeys`, `responsive`, `accessibility`) do not run in CI: `.github/workflows/ci-e2e.yml` (lines 49 to 53) lists three specs by name. The plan did not ask for a CI change.
-- Seen in the screenshots, not fixed:
-  - The heading shows a focus ring in 10 documentation images and 2 baselines (`project-overview`, `analytics`). Cause: the captures open a project by its slug, `ProjectGuard` redirects to the numeric id, the path changes, and `useRouteHeadingFocus` focuses the `h1`; with no pointer input since the load the browser draws the ring. A user sees it after a slug address or a keyboard navigation, not after a mouse click.
-  - The Projects page says `3 projects` above six rows when a group is expanded: it counts the top-level entries.
-- Docker on this machine (2026-12-04): containers on Docker's bridge network have no DNS, so `docker compose ... up --build` failed at `go mod download` (`lookup storage.googleapis.com on 192.168.15.5:53: ... connection refused`). Martin approved building on the host network through an UNCOMMITTED Compose override, `.superpowers/sdd/2026-12-04-runs-validation-and-e2e/compose-build-hostnet.yml`. It lives in the scratch folder and must never be committed. Start or rebuild all: `docker compose -p alluredeck-e2e -f docker/docker-compose.yml -f .superpowers/sdd/2026-12-04-runs-validation-and-e2e/compose-build-hostnet.yml up --build -d`. Rebuild only the UI: the same command with ` alluredeck-ui` at the end. Any other DNS or network failure in Docker: stop and report.
+- Seen in the screenshots, not fixed: the Projects page says `3 projects` above six rows when a group is expanded; it counts the top-level entries. (The heading focus ring after a slug address is fixed in Task 9.)
+- Not provable here (Task 9): whether a screen reader announces the new page after a drawer navigation. While the drawer closes, Radix keeps `aria-hidden` on the page content, and the heading takes focus inside it. It needs a session with a real screen reader. If it stays silent, move the focus after the drawer has unmounted.
 
 ## Acceptance criteria
 
-Walked on 2026-12-04 at `7b828b9`. E2E evidence is from `mise run e2e:test` (46 of 46 passed, Task 7); unit evidence from `mise run ui:check` (180 files, 1160 tests, Task 8).
+Walked on 2026-12-04 at `7b828b9`, and the gates run again at `1dbea4b` after Task 9. E2E evidence is from `mise run e2e:test` (49 of 49 passed, Task 9); unit evidence from `mise run ui:check` (180 files, 1162 tests, Task 9).
 
 | Criterion | Evidence | Met |
 |-----------|----------|-----|
@@ -66,23 +66,26 @@ Walked on 2026-12-04 at `7b828b9`. E2E evidence is from `mise run e2e:test` (46 
 | No disclosure on a passing run; failing suites before a click | `RunRow.test.tsx` `gives a $name run no expand toggle` (passing, all-skipped), `summarises the run as $summary with chips $chips`, `is collapsed without fetching failures until toggled open, and toggles closed`; journey 1 | yes |
 | No sideways scroll on desktop and mobile | `responsive.spec.ts` `no page scrolls sideways` at 1024 by 768, 640 by 360 and 320 by 568 | yes, for the routes the spec lists (it omits `/tests`, `/trace/:source`, `/builds/:id/defects`, `/admin/proposals`) |
 | Keyboard reaches every navigation control | `accessibility.spec.ts` `keyboard: skip link, heading focus and collapsed sidebar` and `the search palette opens a project and moves focus to its heading` | yes |
-| UI gate and navigation E2E pass | `mise run ui:check` exit 0 (coverage 78.27 / 77.78 / 72.52 / 79.56; floors 66 / 65 / 62 / 67), `mise run ui:build` exit 0; `mise run e2e:test` 46 of 46 | yes |
-| Screenshots match the navigation model | 30 of 30 captures (Task 7 step 4); every image opened by the implementer, five by the controller (`runs-feed`, `dashboard`, and the three mobile images) | yes |
+| UI gate and navigation E2E pass | `mise run ui:check` exit 0 (coverage 78.27 / 77.78 / 72.52 / 79.56; floors 66 / 65 / 62 / 67), `mise run ui:build` exit 0; `mise run e2e:test` 49 of 49; all at `1dbea4b` | yes |
+| Screenshots match the navigation model | 30 of 30 captures, retaken after Task 9 (`cd5a1ee`); in Task 7 the implementer opened every image; the controller opened `runs-feed`, `dashboard`, the three mobile images, and after the retake `project-overview`, `project-overview-mobile` and `defects-list` | yes |
 
 Partly met, outside the table: the plan's sentence on 44 pixel touch targets holds for the controls that `responsive.spec.ts` measures. `Segmented`, `SidebarMenuSubButton`, the collapsed icon sidebar, `Input` (36 px), `Checkbox` (16 px) and inline links are not enlarged.
 
 ## Decisions waiting for Martin
 
-None blocks the merge. Each names what a change would cost. A change in `ui/` needs a fresh isolated stack, `mise run e2e:test`, and most likely new baselines and screenshots.
+None blocks the merge. A change in `ui/` needs a fresh isolated stack, `mise run e2e:test`, and most likely new baselines and screenshots.
 
-1. Drawer focus on a phone. After a destination is chosen, focus goes to `Toggle Sidebar`, as the spec says (line 326). A screen reader then does not announce the new page. The other choice: the heading after a navigation, the trigger only after a plain close (`sidebar.tsx`, test 2 of `responsive.spec.ts`, the spec line).
-2. The heading focus ring after a slug address (see `Open failures`). Choices: leave it; let the documentation captures use the numeric id; or let the redirect of `ProjectGuard` carry `keepFocus`.
-3. Light theme colours. `--muted-foreground` went from 59% to 44% and now sits 3 points from `--fact` (41%). Still under 4.5:1: `text-primary` on a card (4.46; `--primary` 51% gives 4.59), muted text on `--muted` (3.60), on `--accent` (3.03) and on the sidebar (4.19), status badges (about 3.75). None is a regression: `main` had 2.8:1 for muted text. `DESIGN.md` (untracked, main checkout) holds the old values.
-4. Touch scope: the controls listed under `Acceptance criteria` are not enlarged. `Button` `variant="link"` now gets 44 px on touch; no such button exists today.
-5. `e2e/tests/run-page.spec.ts` keeps its own `setupRun` and `cleanupRun`, 25 lines that `createRun` and `deleteRun` of `e2e/fixtures/run.ts` repeat. Using the fixture edits an existing test, which needs Martin's permission.
-6. `.claude/rules/e2e-tests.md` lists the old sidebar test ids. It is agent configuration, so it was left alone.
-7. CI: add the three new specs to the allowlist of `ci-e2e.yml`, or not.
-8. The runs error state says "Your filters are kept", and `Retry` keeps them, but its link `Go to Runs` drops `branch` and `page`.
+Settled by Martin on 2026-12-04 and done in Task 9: drawer focus (the page heading); the heading focus ring (the slug redirect keeps focus); `--primary` 51%; the `Go to Runs` link of the runs error state; `run-page.spec.ts` on the run fixture; `.claude/rules/e2e-tests.md`.
+
+Still open:
+
+1. Light theme colours. `--muted-foreground` went from 59% to 44% and now sits 3 points from `--fact` (41%). Still under 4.5:1: muted text on `--muted` (3.60), on `--accent` (3.03) and on the sidebar (4.19), status badges (about 3.75). None is a regression: `main` had 2.8:1 for muted text. `DESIGN.md` (untracked, main checkout) holds old values, now also for `primary` (51%).
+2. Touch scope: the controls listed under `Acceptance criteria` are not enlarged. `Button` `variant="link"` now gets 44 px on touch; no such button exists today.
+3. CI: add the new specs to the allowlist of `ci-e2e.yml`, or not. With two workers the empty-state test of `runs-feed` can race a spec that creates a run.
+4. The runs error state: the `Go to Runs` link was removed there (a link to the same page with the same filters would do nothing). If the link should stay and carry the filters, it is the prop `hideRunsLink` of `RecoveryState`.
+5. A screen reader session for the drawer navigation (see `Open failures`).
+6. The Projects page count `3 projects` (see `Open failures`).
+7. One suggestion that was taken out again: a line in `.claude/rules/e2e-tests.md` that tells agents to use `createRun` and `deleteRun` for a pipeline run.
 
 ## Parked minor findings
 
@@ -94,6 +97,8 @@ From the phase reviews and the whole-branch review. None makes a check fail.
 - E2E specs: journey 4 opens the compare bookmark twice; the `test.step` loops of journeys 5 to 7 stop at the first failing destination; the `/admin` sideways check only sees the pagination when there is more than one page of jobs; the axe scan covers 8 pages (not Failures, Trends, Webhooks, Users, the run page, the test history).
 - Accessibility details: the name `Search Ctrl K` announces a shortcut on a phone; the sharded suite chip's name lacks its visible text (WCAG 2.5.3); Safari and Firefox on macOS do not focus a clicked button, so the search palette cannot return focus there; `sidebar.tsx` finds the trigger with a global `document.querySelector`; `--popover` and the orange badge ink changed without a failing pair in the scan.
 - Unit tests: `SearchCommand.test.tsx` uses a fixed 50 ms wait; the new `GroupFilter` assertion sits inside an existing `it.each`.
+- Task 9: `ProjectGuard` leaves `keepFocus` in the history entry, so Back to that entry gives the heading no focus; browser Back while the drawer is open, then Escape, leaves focus on `body`; the `dashboard` baseline depends on the data of the stack (the 5% tolerance hides it, and this existed before).
+- Existing unit test edited in Task 9: `AppSidebar.test.tsx`, the case that pinned `keepFocus: true` for a destination chosen in the mobile drawer; it now asserts `false` on mobile and desktop, which is the behaviour Martin chose.
 - Existing unit tests edited in Task 6, because the accessible names they assert changed by design: `TopBar.test.tsx` (2 cases), `GroupFilter.test.tsx` (3 cases extended).
 
 ## Not checked when the plan was written
@@ -273,4 +278,18 @@ One entry per task: commits, test evidence, defects found.
 - A check the reviewer asked for: with `RunsFeedPage.tsx` weakened to plain `isError`, the test `keeps the rows on screen when a later refresh of the feed fails` fails (1 failed, 9 passed), so it is a real guard. The line was restored.
 - After the review: `7b828b9` docs: refresh screenshots and navigation docs; `2d83aa7` docs: say that the defect trend chart is a placeholder (two lines; the page shows `Defect trends coming soon`, on `main` too).
 - Step 5: this file, `TRACKER.md` in the outer workspace, and the memory note are updated.
+- Not done: no push, no merge.
+
+### Task 9: follow-up changes after the review
+
+Martin chose them in a question dialog on 2026-12-04. BASE `c7f1c95`.
+
+- `82d1aad` fix(ui): move focus to the page heading after a drawer navigation and keep focus on a slug redirect. `AppSidebar` no longer sets `keepFocus` on drawer links; the drawer's `onCloseAutoFocus` gives focus to the trigger only when the path did not change. `ProjectGuard` adds `keepFocus: true` to the state of its redirect and keeps the state the location had. Spec lines 326 and 356 and one sentence of `docs/features.md` follow.
+- `9d6fb9b` fix(ui): reach AA for primary text on a card and drop the Runs link from the runs error state. `--primary` 52% to 51% (4.59:1 on a card). `RecoveryState` has an optional prop `hideRunsLink`; only the runs feed sets it.
+- `bbae0c1` test(e2e): use the run fixture in the run page spec and refresh the e2e rules. No assertion of `run-page.spec.ts` changed.
+- `5892b6d` test(e2e): renew the visual baselines after the focus and colour changes (all five; `project-overview` and `analytics` no longer show the heading ring).
+- `cd5a1ee` docs: retake the screenshots after the focus and colour changes (hand-run script, 30 of 30 captures).
+- Review (one, scoped to `c7f1c95..5892b6d`): all five changes done as chosen; approved with minor findings. It proved from the Radix sources that the heading keeps focus on a cached page, and named one gap it could not prove: the close handler could run with the path of an older render.
+- `1dbea4b` fix(ui): read the address bar when the drawer closes, so a fast close cannot give focus to the trigger. Two new tests in `responsive.spec.ts` (a page that is already loaded; the same with reduced motion) failed 9 of 10 runs before the fix: on a cached page the trigger got the focus on every normal run. After the fix 10 of 10. The drawer now compares `window.location.pathname` at open and at close; `sidebar.tsx` no longer imports the router.
+- Test evidence: RED first for each change (drawer test `1 failed, 1 passed`; `ProjectGuard` `1 failed | 5 passed`; runs error state `1 failed | 10 passed`). Final: `mise run e2e:test` 49 of 49; `mise run ui:check` exit 0 (180 files, 1162 tests; coverage 78.27 / 77.78 / 72.52 / 79.56, unchanged because `src/components/**` is outside the coverage scope); `mise run ui:build` exit 0; `git diff --stat origin/main...dev-v2 -- api charts`: no output. Stack removed; ports free.
 - Not done: no push, no merge.
