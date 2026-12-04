@@ -18,14 +18,22 @@ Plan: `docs/superpowers/plans/2026-12-03-navigation-and-projects.md`. Branch `de
 - Task 8: the Projects page is one hierarchy table (parents first, then standalone projects) with one search that filters parents and children; the Grouped/All switch and the group drill-down are gone; a parent's name links to its project page (`164eb25`).
 - Task 9: drag and drop of projects works only between `Reorganize` and `Done`, and only for an administrator (`6dc4914`).
 - Phase D review (tasks 8 and 9): two findings fixed in `161a32a` (focus stays on the Reorganize/Done button and the status region exists before its text; the chevron of a parent that the search holds open is disabled). The drag sensors are no longer switched off outside the mode, because rows already ignore drags there. Re-review clean. 180 test files, 1141 tests pass.
+- Task 10, gate: `mise run ui:check` and `mise run ui:build` pass at `161a32a` and again at `4ed85a8` (180 test files, 1149 tests; coverage statements 77.93, branches 77.59, functions 72.22, lines 79.28; floors 66, 65, 62, 67).
+- Task 10, whole-branch review of `f4cdc6d..161a32a` (opus): ready with fixes. Fixed in `4ed85a8`, re-review clean:
+  - A percent-encoded URL such as `/%61dmin` passed the role gate, because the router decodes a path before it matches and the registry did not. `matchRoute` now decodes the same way; params are decoded once.
+  - Compare, build defects and test history rendered a second `h1`. They now use an `h2`; the project name is the only `h1`. The Compare heading is the registry title `Build Comparison`.
+  - Three extra back controls are gone: `Back to project defects`, the `Back to project` button of the Compare error state, and `Close` in the trace viewer. The `Back to ...` link of the project header is the one way back.
+  - The sidebar accepts a config response without `data`. Heading focus survives a navigation that changes only the router state.
 
 ## Next
 
-- Task 10: full UI gate, browser look, whole-branch review, TRACKER.md entry. Then Plan 2.
+- Plan 1 is complete except the browser look (see Open failures). `dev-v2` is not pushed and not merged; it merges into `main` once, after Plan 2.
+- Write Plan 2 from the section "Input for Plan 2". Its first task is "the registry as the only source", before any new route.
 
 ## Open failures
 
-- `e2e/tests/dashboard-navigation.spec.ts` ("navigate project tabs") fails since task 5. Owner: Plan 2. Not run here; the phase B reviewer verified it by reading the spec.
+- `e2e/tests/dashboard-navigation.spec.ts` and `e2e/tests/visual-regression.spec.ts` fail since tasks 5 and 8 (details under "Input for Plan 2"). Owner: Plan 2. No end-to-end spec was run here; the failures were found by reading the specs.
+- The browser look of Task 10 step 2 was not done. `mise run api:run` builds and then exits with `configuration error: DATABASE_URL is required`; no Postgres runs on this machine. It needs the dev stack (`mise run docker:up-dev`) or a database URL. The six lines to check are in Task 10 step 2 of the plan. Owner: Martin, or Plan 2's browser checks.
 
 ## Notes for later tasks
 
@@ -37,6 +45,14 @@ Plan: `docs/superpowers/plans/2026-12-03-navigation-and-projects.md`. Branch `de
 ## Input for Plan 2
 
 Plan 2 covers the spec sections Runs Workspace, Responsive Behavior, Accessibility, and the E2E list in Test Strategy. Start it with an audit of `e2e/`: no end-to-end spec was run or edited in Plan 1.
+
+First task, before any new route: the registry as the only source (final review, Important). Today:
+
+- Section labels and paths exist in `ui/src/lib/projectNav.ts` and in `virtualSection` of `ui/src/lib/routeRegistry.ts`.
+- The parent-project check is copied in `routeRegistry.ts`, `projectNav.ts`, `ProjectLayout.tsx` and `OverviewTab.tsx`. Export one `isParentProject`.
+- The list of contextual routes (`CONTEXTUAL_ROUTES`) lives in `ProjectLayout.tsx`. Make it a flag of the registry.
+- Global pages write their titles as literals: `RunsFeedPage` says `Runs`, the registry says `Pipeline runs`.
+- The account menu of `TopBar` uses literal paths; `accountLabel` and `mobileLabel` of the registry are never read.
 
 End-to-end specs known to fail on `dev-v2`:
 
@@ -55,6 +71,9 @@ What changed for a spec that finds things by name, role or text:
 - Projects page: one table; the drill-down into a group and the title `Projects > <group>` are gone; a parent's name is a link to `/projects/<id>` and shows `display_name` when set; the empty search result reads `No projects match "<search>"`; `?group=<id>` only opens that parent.
 - Drag and drop of a project needs a click on `Reorganize` first (administrators only); `Done` ends the mode.
 - The pending-proposals tab bar is a navigation named `Proposal type`.
+- A project page has one `h1`, the project name. `Build Comparison`, `Build #<id> — Defects` and `Test History` are `h2`. The Compare page no longer repeats the project name.
+- `Back to project defects`, the Compare button `Back to project` and the trace viewer's `Close` are gone. Use the `Back to ...` link.
+- An encoded admin URL (`/%61dmin`) shows the role page for a viewer.
 
 Browser checks nobody did yet:
 
@@ -66,22 +85,35 @@ Browser checks nobody did yet:
 - A real drag in reorganize mode, and Enter or Space on a control inside a draggable row.
 - 320 px width, 200% zoom, touch target sizes, contrast.
 
-## Deferred minor findings (for the final review)
+## Open minor findings (triaged by the final review; none blocks Plan 2)
+
+From the final review:
+
+- `DashboardPage` error and empty states have no `h1`, so heading focus finds nothing there.
+- A not-found page inside a project hides the breadcrumb bar.
+- `ReturnLink` builds its label with the current project's context, so a parent's index reads `Overview`.
+- `safeReturnTo` gets no capabilities, so `/admin/proposals` is never a valid return target.
+- The slug check in `ProjectGuard` is case-sensitive (`/Projects/<slug>` renders blank); this is on `main` too.
+- The outer `*` route in `ui/src/routes/index.tsx` is unreachable. `TopBar` uses the deprecated `navigator.platform`.
+- `routeRegistry.test` has change-detector tests (metadata contract, full-width constants, label strings).
+- `ui/src/features/projects/useProjectDisplay.ts` has no caller since `4ed85a8`. Delete it.
+- `TraceViewerPage` runs `decodeURIComponent` on a param the router already decoded; a name with a literal `%` throws. This is on `main` too.
+
+From the phase reviews:
 
 - Skeleton gate in `useRouteMetadata.ts` is untested.
 - Parent crumb is dropped when the parent is not in the project list (`main` fell back to the parent id with a link).
 - Run group crumb: a group without children gets a file icon, an unresolved group has none, a group with a parent loses its `Parent/` prefix.
 - Index title is computed by re-matching the pattern; an id with `/` falls to "Page not found".
 - Duplicated branch in `projectBreadcrumbs`; `breadcrumbParent` is unused for run and project routes; two tests assert constants; `isLast` and `crumb.current` duplicate each other in `BreadcrumbBar.tsx`; `routeRegistry.ts` is over 500 lines.
-- Phase B, fix recommended: the build defects page keeps its own "Back to project defects" link next to the new return link; the compare page keeps a `navigate(-1)` button in its invalid-parameters state.
 - Phase B: a 404 for an unknown project is retried once, so "Project not found" shows after about one second; Retry gives no feedback and the error has no live region; the refetch of the single-project query has no test.
 - Phase B: `safeReturnTo` has no explicit `/login` rule (it holds while `/login` stays outside the registry); a trailing slash defeats the same-page check.
 - Phase B: `ProjectLayout` re-derives values `useRouteMetadata` returns and runs `safeReturnTo` a second time; the contextual route ids live in the component; nine entry links have no test for their return state.
 - Phase B: build-defects and report pages show the local navigation with no current item; `ProjectSummaryChips.test.tsx` waits for the branch request to start, not to finish.
-- Phase C: the `isAdmin` redirect in `UsersPage` is unreachable behind the shell gate and its test still passes; remove both.
-- Phase C: the focus hook lists router `state` in its dependencies, so a state-only change during a lazy load stops it; in-project tab switches and the search palette also move focus to the heading (check the palette in a browser).
+- Phase C: the `isAdmin` redirect in `UsersPage` is unreachable behind the shell gate. It stays as a second guard (final review).
+- Phase C: in-project tab switches and the search palette also move focus to the heading (check the palette in a browser).
 - Phase C: the page loader's `role="status"` text is present at insertion, which many screen readers do not announce; `Pagination` always uses the name `pagination`, so two on one page share it.
-- Phase C: `AppSidebar` reads `configResp?.data.mcp_enabled` without guarding `data`; the sidebar group list does not force every `SidebarGroup` to be present; no test fails if an active-state signal is removed.
+- Phase C: the sidebar group list does not force every `SidebarGroup` to be present; no test fails if an active-state signal is removed.
 - Phase C, not confirmed: `ProfilePage` and `DefectDetail` tests print `act()` warnings; believed to predate the branch.
 - Phase D: the chevron label uses the slug while the row shows `display_name`; a disabled chevron still reads `Collapse <slug>`; children of a parent keep the API order whatever the sort; the search is not trimmed.
 - Phase D: `tree.test.ts` has no case for a `display_name` match, descending sort or input immutability.
