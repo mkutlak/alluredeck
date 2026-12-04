@@ -26,4 +26,3 @@ Copy changes, ARIA refactors, and Tailwind churn must not break E2E tests. The `
 - If the UI lacks a testid you need, add it in the same PR (additive, no behavior change)
 - Renaming or deleting a testid is a breaking change — update all specs in the same PR
 - Import `test` from `../fixtures/project` for populated projects, else from `../fixtures/auth`
-- For a pipeline run, use `createRun` and `deleteRun` from `../fixtures/run` in `beforeAll` and `afterAll`; do not write a local setup helper

@@ -63,6 +63,28 @@ async function expectTouchSize(target: Locator, name: string) {
   expect.soft(box?.height, `${name}, height`).toBeGreaterThanOrEqual(44)
 }
 
+// Projects is visited first, so that its page is loaded and cached when the drawer chooses it again:
+// its heading is then in the page in the same commit as the route change.
+async function expectDrawerFocusesLoadedHeading(page: Page) {
+  const openDrawer = async () => {
+    await page.getByRole('button', { name: 'Toggle Sidebar' }).click()
+    return page.getByRole('dialog')
+  }
+  const projects = h1(page, 'Projects')
+
+  await page.goto('/projects')
+  await expect(projects).toBeVisible({ timeout: 10_000 })
+  let drawer = await openDrawer()
+  await drawer.getByRole('link', { name: 'Runs', exact: true }).click()
+  await expect(h1(page, 'Pipeline runs')).toBeVisible({ timeout: 10_000 })
+  await expect(drawer).toBeHidden()
+
+  drawer = await openDrawer()
+  await drawer.getByRole('link', { name: 'Projects', exact: true }).click()
+  await expect(drawer).toBeHidden()
+  await expect(projects).toBeFocused()
+}
+
 test.describe('Responsive layout', () => {
   let run: RunScenario
   let suiteLabel: string
@@ -119,6 +141,23 @@ test.describe('Responsive layout', () => {
       await expect(drawer).toBeHidden()
       await expect(page).toHaveURL((url) => url.pathname === '/projects')
       await expect(page.getByRole('heading', { level: 1, name: 'Projects' })).toBeFocused()
+    })
+
+    test('the drawer moves focus to the heading of a page that is already loaded', async ({
+      authenticatedPage: page,
+    }) => {
+      await expectDrawerFocusesLoadedHeading(page)
+    })
+
+    test.describe('with reduced motion', () => {
+      // `reducedMotion` is a context option, not a test option: only `contextOptions` passes it on.
+      test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
+      test('the drawer moves focus to the heading of a page that is already loaded, with reduced motion', async ({
+        authenticatedPage: page,
+      }) => {
+        await expectDrawerFocusesLoadedHeading(page)
+      })
     })
 
     test('a plain close of the drawer gives focus back to its trigger', async ({
