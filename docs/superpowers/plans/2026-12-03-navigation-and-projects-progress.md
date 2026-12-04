@@ -12,10 +12,13 @@ Plan: `docs/superpowers/plans/2026-12-03-navigation-and-projects.md`. Branch `de
 - Task 4: "Back to ..." links on the five contextual project routes, accepted only for a visible route of the registry; report and trace viewers fill the content area under the header (`eec04b4`).
 - Task 5: project pages grouped into four sections (a parent project has one), local navigation inside Failures and Trends, a `Project section` selector on narrow screens (`3be5eff`).
 - Phase B review (tasks 3 to 5): all three match their requirements; no code fix needed. One finding parked to Plan 2 (the e2e spec below). 176 test files, 1102 tests pass.
+- Task 6: the sidebar renders from the registry in the groups Work, Integrations and Administration; one destination is current at a time; API Keys left the sidebar and Users left the account menu (`6ecb877`).
+- Task 7: one role gate in the shell ("This page needs the admin role" replaces the silent redirects); focus moves to the page heading after a navigation; home link named AllureDeck; search hint by platform; announced page loader; sidebar navigation named Main; pages no longer add a second inset (`5ee1abe`).
+- Phase C review (tasks 6 and 7): two findings fixed in `1ba4c4c` (heading focus survives a page that swaps its heading; the proposals tab bar is a named navigation, and the test rejects an unnamed one). Re-review clean. 179 test files, 1127 tests pass.
 
 ## Next
 
-- Phase C: task 6 (global navigation), task 7 (shell, access, focus). Then the phase C review.
+- Phase D: task 8 (projects hierarchy browser), task 9 (reorganize mode). Then the phase D review, then task 10 (gate, browser look, whole-branch review).
 
 ## Open failures
 
@@ -32,6 +35,9 @@ Plan: `docs/superpowers/plans/2026-12-03-navigation-and-projects.md`. Branch `de
 
 - `e2e/tests/dashboard-navigation.spec.ts` ("navigate project tabs") looks for the analytics, defects and timeline test ids inside `Project sections`. Since task 5 they sit in the local navigation of Failures and Trends. The spec fails until Plan 2 updates it.
 - The report and trace viewer frames are asserted by class names only. They need a look in a browser.
+- Task 6 changed what the end-to-end specs can find: the sidebar link "API Keys" and the account-menu item "Users" are gone, the sidebar group "Home" is now "Work", and Webhooks sits in a new group "Integrations".
+- Task 7 changed more names the end-to-end specs can find: the home link is named "AllureDeck" (the logo `alt` is empty), the sidebar navigation is named `Main`, the page loader has `role="status"`, and a page the role may not open shows "This page needs the <role> role" in place of a redirect.
+- The active sidebar item (blue bar, tonal background, stronger text) is asserted by class names only. Check light mode, dark mode, the collapsed sidebar and the mobile drawer in a browser.
 
 ## Deferred minor findings (for the final review)
 
@@ -45,3 +51,8 @@ Plan: `docs/superpowers/plans/2026-12-03-navigation-and-projects.md`. Branch `de
 - Phase B: `safeReturnTo` has no explicit `/login` rule (it holds while `/login` stays outside the registry); a trailing slash defeats the same-page check.
 - Phase B: `ProjectLayout` re-derives values `useRouteMetadata` returns and runs `safeReturnTo` a second time; the contextual route ids live in the component; nine entry links have no test for their return state.
 - Phase B: build-defects and report pages show the local navigation with no current item; `ProjectSummaryChips.test.tsx` waits for the branch request to start, not to finish.
+- Phase C: the `isAdmin` redirect in `UsersPage` is unreachable behind the shell gate and its test still passes; remove both.
+- Phase C: the focus hook lists router `state` in its dependencies, so a state-only change during a lazy load stops it; in-project tab switches and the search palette also move focus to the heading (check the palette in a browser).
+- Phase C: the page loader's `role="status"` text is present at insertion, which many screen readers do not announce; `Pagination` always uses the name `pagination`, so two on one page share it.
+- Phase C: `AppSidebar` reads `configResp?.data.mcp_enabled` without guarding `data`; the sidebar group list does not force every `SidebarGroup` to be present; no test fails if an active-state signal is removed.
+- Phase C, not confirmed: `ProfilePage` and `DefectDetail` tests print `act()` warnings; believed to predate the branch.
