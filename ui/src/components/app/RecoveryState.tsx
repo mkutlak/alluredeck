@@ -7,6 +7,8 @@ export interface RecoveryStateProps {
   onRetry?: () => void
   /** 'h2' where a page header above already holds the h1 */
   as?: 'h1' | 'h2'
+  /** On the Runs page itself, where the link would drop the filters and the page */
+  hideRunsLink?: boolean
 }
 
 export function RecoveryState({
@@ -14,6 +16,7 @@ export function RecoveryState({
   description,
   onRetry,
   as: Heading = 'h1',
+  hideRunsLink,
 }: RecoveryStateProps) {
   return (
     <div
@@ -24,9 +27,11 @@ export function RecoveryState({
       {description && <p className="text-muted-foreground text-sm">{description}</p>}
       <div className="flex items-center gap-2">
         {onRetry && <Button onClick={onRetry}>Retry</Button>}
-        <Button asChild variant="outline">
-          <Link to="/">Go to Runs</Link>
-        </Button>
+        {!hideRunsLink && (
+          <Button asChild variant="outline">
+            <Link to="/">Go to Runs</Link>
+          </Button>
+        )}
         <Button asChild variant="outline">
           <Link to="/projects">Go to Projects</Link>
         </Button>

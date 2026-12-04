@@ -136,6 +136,17 @@ describe('RunsFeedPage', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  // Runs is this page: a link to it would drop the branch and page that the retry keeps.
+  it('offers no link to Runs in the error state', async () => {
+    vi.mocked(fetchRunsFeed).mockRejectedValue(new Error('boom'))
+    renderWithProviders(<RunsFeedPage />)
+    const alert = await screen.findByRole('alert')
+
+    expect(within(alert).getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(within(alert).getByRole('link', { name: 'Go to Projects' })).toBeInTheDocument()
+    expect(within(alert).queryByRole('link', { name: 'Go to Runs' })).not.toBeInTheDocument()
+  })
+
   it('keeps the rows on screen when a later refresh of the feed fails', async () => {
     vi.mocked(fetchRunsFeed)
       .mockResolvedValueOnce(makeResponse([makeRun()]))

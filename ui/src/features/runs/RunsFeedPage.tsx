@@ -72,6 +72,7 @@ export function RunsFeedPage() {
           title="Could not load runs"
           description="The request failed. Your filters are kept."
           onRetry={() => void refetch()}
+          hideRunsLink
         />
       ) : runs.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-16 text-center">
