@@ -13,16 +13,25 @@ const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, n
 
 test.describe('Navigation journeys', () => {
   let run: RunScenario
+  // A run on another branch: the branch filter must leave it out of the feed.
+  let otherRun: RunScenario
   let suiteLabel: string
 
   test.beforeAll(async () => {
-    test.setTimeout(90_000)
+    test.setTimeout(180_000)
     run = await createRun({ results: 'failing-results', branch: `e2e/journeys-${Date.now()}` })
     suiteLabel = `${run.groupSlug}/${run.suiteSlug}`
+    // Not a branch that contains run.branch: the option is found by a substring of its name.
+    otherRun = await createRun({
+      results: 'sample-results',
+      branch: `e2e/other-${Date.now()}`,
+      slugPrefix: 'e2e-other',
+    })
   })
 
   test.afterAll(async () => {
-    if (run) await deleteRun(run)
+    const deletions = await Promise.allSettled([run, otherRun].filter(Boolean).map(deleteRun))
+    for (const deletion of deletions) if (deletion.status === 'rejected') throw deletion.reason
   })
 
   test('runs: filter the feed, inspect a failure, open its history and come back to the filtered feed', async ({
@@ -32,9 +41,16 @@ test.describe('Navigation journeys', () => {
 
     await page.getByRole('combobox', { name: 'Filter by branch' }).click()
     await page.getByRole('option', { name: run.branch }).click()
-    await expect(page).toHaveURL(/[?&]branch=/)
+    // searchParams decodes the `/` of the branch; the filter must hold this branch and no other.
+    const onBranchFilter = (url: URL) => url.searchParams.get('branch') === run.branch
+    await expect(page).toHaveURL(onBranchFilter)
     const rows = page.getByTestId('run-row')
+    // The row has no test id for its run; the link to the run's own page names it.
+    const runRow = rows.filter({
+      has: page.locator(`a[href="/runs/${run.groupId}/${run.pipelineId}"]`),
+    })
     await expect(rows).toHaveCount(1)
+    await expect(runRow).toHaveCount(1)
 
     // Before any click: a failing run already names its failing suite.
     await expect(rows.getByTestId('run-suite-chip')).toBeVisible()
@@ -53,8 +69,9 @@ test.describe('Navigation journeys', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'Test History' })).toBeVisible()
 
     await page.getByRole('link', { name: 'Back to Pipeline runs' }).click()
-    await expect(page).toHaveURL(/[?&]branch=/)
+    await expect(page).toHaveURL(onBranchFilter)
     await expect(rows).toHaveCount(1)
+    await expect(runRow).toHaveCount(1)
   })
 
   test('projects: expand a group and enter a child project', async ({ authenticatedPage: page }) => {

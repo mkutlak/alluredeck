@@ -17,9 +17,14 @@ Branch: `dev-v2`, worktree `.worktrees/dev-v2`. No push, no merge into `main`.
 
 ## Next
 
-- Phase A review of tasks 1 and 2 (one review), then fix Critical and Important findings.
-- Phase B review of tasks 3 and 4 (one review).
-- Task 5 onwards. The stack `alluredeck-e2e` stays up; do not run `down`.
+Resumed on 2026-12-04, in the evening.
+
+- Phase B review (tasks 3 and 4, range `ea25db1..30efe0e`) is done. Two fixes are applied, see `Phase B fixes` in the Task log:
+  - `createRun` now deletes its group and suite when it fails, and `deleteRun` deletes the group even when the suite delete throws.
+  - Journey 1 now proves the branch filter: a second run on another branch, the exact `branch` value, and the one row of this run.
+- Phase A review (tasks 1 and 2) is done: approved. Nine minor findings wait for the final review; they are in the ledger `.superpowers/sdd/2026-12-04-runs-validation-and-e2e/progress.md`.
+- The stack `alluredeck-e2e` is running (UI on 7474, API on 5050).
+- Next step: task 5.
 
 ## Decisions (Martin, 2026-12-04)
 
@@ -102,3 +107,11 @@ One entry per task: commits, test evidence, defects found.
 - The seven journeys: runs feed filter, failure and history round trip; projects expand and child entry; report under the project header; bookmarked contextual pages; administrator global pages and account menu; viewer role pages; unknown page and unknown project.
 - UI defects found: none.
 - Differences from the brief: none in the product. `suiteLabel` is `<groupSlug>/<suiteSlug>` as the brief assumes. Spec details the brief did not state: the link `FAILING_TEST_NAME` is matched with `exact: true`, because the row also holds a link named `Allure report for <test>`; the account menu is asserted as exactly three `menuitem` elements with the three names (order not asserted); the API Keys step also asserts the URL `/settings/api-keys`; `beforeAll` sets a 90 s timeout because report generation can exceed the 30 s default.
+
+### Phase B fixes
+
+- Commit: `test(e2e): clean up a failed run fixture and prove the branch filter in journey 1` (the SHA is in `git log`). Files: `e2e/fixtures/run.ts`, `e2e/tests/navigation-journeys.spec.ts`. No `ui/` file changed.
+- Fix 1 (`run.ts`): RED, a throwaway spec called `createRun` with a missing results folder and found the group and the suite left on the stack (1 failed). GREEN, the same spec passed after the fix (1 passed). The throwaway spec is deleted.
+- Fix 2 (journey 1): `beforeAll` makes a second run on branch `e2e/other-<time>`; `afterAll` deletes both runs even if one delete fails. The test compares the decoded `branch` parameter with `run.branch`, and expects one `run-row` that holds the link to this run's page. The row has no test id for its run, so the link `/runs/<groupId>/<pipelineId>` names it.
+- Journey 1 can fail: with the other run's branch in the URL check it failed at `toHaveURL`; with the other run's link in the row check it failed at `toHaveCount(1)` (received 0). Both were restored.
+- Final run: `mise run e2e:spec -- tests/navigation-journeys.spec.ts tests/runs-feed.spec.ts tests/run-page.spec.ts` gave 12 passed (7 + 3 + 2).
