@@ -24,7 +24,7 @@ import { ToastAction } from '@/components/ui/toast'
 
 interface DndProjectProviderProps {
   projects: DndProject[]
-  /** When false no sensor is registered and no project is draggable. */
+  /** When false no project is draggable, so rows spread no drag listeners and the sensors idle. */
   enabled: boolean
   children: React.ReactNode
 }
@@ -37,8 +37,7 @@ export function DndProjectProvider({ projects, enabled, children }: DndProjectPr
     activationConstraint: { distance: 12 },
   })
   const keyboardSensor = useSensor(KeyboardSensor)
-  // An empty list (not undefined) is what keeps dnd-kit from falling back to its default sensors.
-  const sensors = useSensors(enabled ? pointerSensor : null, enabled ? keyboardSensor : null)
+  const sensors = useSensors(pointerSensor, keyboardSensor)
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
     setActiveId(Number(event.active.id))
@@ -120,9 +119,7 @@ export function DndProjectProvider({ projects, enabled, children }: DndProjectPr
         isProjectDropTarget,
       }}
     >
-      {/* DndContext warns when its sensor list changes size, so a toggle remounts it. */}
       <DndContext
-        key={String(enabled)}
         sensors={sensors}
         collisionDetection={pointerWithin}
         onDragStart={handleDragStart}

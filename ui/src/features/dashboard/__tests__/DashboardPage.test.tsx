@@ -186,6 +186,23 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('child-a')).toBeNull()
   })
 
+  it('locks the chevron of a parent the search holds open and frees it when the search is cleared', async () => {
+    renderPage()
+    const search = await screen.findByRole('textbox', { name: 'Search projects' })
+    const chevron = () => screen.getByRole('button', { name: /(expand|collapse) group-one/i })
+    expect(chevron()).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.type(search, 'child-a')
+    expect(screen.getByText('child-a')).toBeVisible()
+    expect(chevron()).toBeDisabled()
+    expect(chevron()).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.clear(search)
+    expect(screen.queryByText('child-a')).toBeNull()
+    expect(chevron()).toBeEnabled()
+    expect(chevron()).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('says so when the search matches nothing', async () => {
     renderPage()
     await userEvent.type(await screen.findByRole('textbox', { name: 'Search projects' }), 'zzz')
@@ -214,25 +231,40 @@ describe('DashboardPage', () => {
       renderPage(['editor'])
       await screen.findByRole('table')
       expect(screen.queryByRole('button', { name: 'Reorganize' })).toBeNull()
+      expect(screen.queryByTestId('reorganize-status')).toBeNull()
     })
 
     it('makes rows draggable only between Reorganize and Done', async () => {
       const user = userEvent.setup()
       renderPage(['admin'])
       await screen.findByRole('table')
-      expect(screen.queryByText('Reorganizing projects')).toBeNull()
+      // dnd-kit renders its own hidden role="status" region, so ours is found by test id.
+      const status = screen.getByTestId('reorganize-status')
+      expect(status).toHaveAttribute('role', 'status')
+      expect(status).toBeEmptyDOMElement()
       expect(draggableRows()).toHaveLength(0)
 
       await user.click(screen.getByRole('button', { name: 'Reorganize' }))
-      // dnd-kit renders its own hidden role="status" live region, so look the notice up by text.
-      expect(screen.getByText('Reorganizing projects')).toHaveAttribute('role', 'status')
+      expect(status).toHaveTextContent('Reorganizing projects')
       expect(screen.queryByRole('button', { name: 'Reorganize' })).toBeNull()
       expect(draggableRows().length).toBeGreaterThan(0)
 
       await user.click(screen.getByRole('button', { name: 'Done' }))
-      expect(screen.queryByText('Reorganizing projects')).toBeNull()
+      expect(status).toBeEmptyDOMElement()
       expect(screen.getByRole('button', { name: 'Reorganize' })).toBeInTheDocument()
       expect(draggableRows()).toHaveLength(0)
+    })
+
+    it('keeps keyboard focus on the toggle through Reorganize and Done', async () => {
+      const user = userEvent.setup()
+      renderPage(['admin'])
+      await screen.findByRole('table')
+
+      await user.click(screen.getByRole('button', { name: 'Reorganize' }))
+      expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus()
+
+      await user.click(screen.getByRole('button', { name: 'Done' }))
+      expect(screen.getByRole('button', { name: 'Reorganize' })).toHaveFocus()
     })
   })
 

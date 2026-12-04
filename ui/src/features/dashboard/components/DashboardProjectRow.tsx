@@ -39,6 +39,8 @@ interface DashboardProjectRowProps {
   showChevron?: boolean
   /** Whether this group row is currently expanded */
   isExpanded?: boolean
+  /** The search holds this group open, so its chevron is locked */
+  forced?: boolean
   /** Called when the chevron is clicked */
   onToggleExpand?: () => void
   /** Render this row as an indented child row */
@@ -51,6 +53,7 @@ export function DashboardProjectRow({
   allProjects,
   showChevron,
   isExpanded,
+  forced,
   onToggleExpand,
   isChild,
 }: DashboardProjectRowProps) {
@@ -105,7 +108,9 @@ export function DashboardProjectRow({
               <button
                 type="button"
                 aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${project.slug}`}
-                className="text-muted-foreground hover:text-foreground shrink-0 rounded p-0.5 transition-colors"
+                aria-expanded={!!isExpanded}
+                disabled={forced}
+                className="text-muted-foreground hover:text-foreground shrink-0 rounded p-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={onToggleExpand}
               >
                 {isExpanded ? (

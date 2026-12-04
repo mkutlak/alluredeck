@@ -78,6 +78,7 @@ export function DashboardTable({
                     allProjects={allProjects}
                     showChevron={!!project.is_group}
                     isExpanded={isExpanded}
+                    forced={forcedOpen.has(project.project_id)}
                     onToggleExpand={() => onToggleExpand(project.project_id)}
                   />
                   {children.map((child) => (

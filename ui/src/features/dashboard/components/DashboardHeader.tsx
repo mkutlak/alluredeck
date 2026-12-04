@@ -38,21 +38,22 @@ export function DashboardHeader({
           <Button variant="outline" size="icon" onClick={onRefetch} aria-label="Refresh">
             <RefreshCw className={isFetching ? 'animate-spin' : ''} />
           </Button>
-          {isAdmin &&
-            (reorganizing ? (
-              <>
-                <span role="status" className="text-muted-foreground text-sm">
-                  Reorganizing projects
-                </span>
-                <Button variant="outline" onClick={() => onReorganizeChange(false)}>
-                  Done
-                </Button>
-              </>
-            ) : (
-              <Button variant="outline" onClick={() => onReorganizeChange(true)}>
-                Reorganize
+          {isAdmin && (
+            <>
+              {/* One button and a live region that is always mounted, so focus and the
+                  announcement survive the toggle. An empty region stays out of the flex gap. */}
+              <span
+                role="status"
+                data-testid="reorganize-status"
+                className="text-muted-foreground text-sm empty:sr-only"
+              >
+                {reorganizing ? 'Reorganizing projects' : ''}
+              </span>
+              <Button variant="outline" onClick={() => onReorganizeChange(!reorganizing)}>
+                {reorganizing ? 'Done' : 'Reorganize'}
               </Button>
-            ))}
+            </>
+          )}
           {isAdmin && (
             <Button onClick={onCreate}>
               <Plus />
