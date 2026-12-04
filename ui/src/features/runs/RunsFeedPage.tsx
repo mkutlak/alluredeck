@@ -4,10 +4,12 @@ import { ChevronLeft, ChevronRight, GitCommitHorizontal } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { env } from '@/lib/env'
+import { ROUTES } from '@/lib/routeRegistry'
 import { runsFeedOptions } from '@/lib/queries'
 import { useDocumentTitle } from '@/lib/useDocumentTitle'
 import { PageHeader } from '@/components/app/PageHeader'
 import { FilterBar } from '@/components/app/FilterBar'
+import { RecoveryState } from '@/components/app/RecoveryState'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Pagination, PaginationContent, PaginationItem } from '@/components/ui/pagination'
@@ -20,9 +22,9 @@ import { navigateRows } from './rowNavigation'
 
 export function RunsFeedPage() {
   const { branch, groupIds, page, setPage, isFiltered, allRunsHref } = useFeedParams()
-  useDocumentTitle(`Runs — ${env.appTitle}`)
+  useDocumentTitle(`${ROUTES.runs.title} — ${env.appTitle}`)
 
-  const { data, isLoading, isPlaceholderData } = useQuery({
+  const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
     ...runsFeedOptions(page, branch, groupIds.length > 0 ? groupIds : undefined),
     placeholderData: keepPreviousData,
   })
@@ -41,7 +43,8 @@ export function RunsFeedPage() {
   return (
     <div className="space-y-6" data-testid="runs-feed">
       <PageHeader
-        title="Runs"
+        title={ROUTES.runs.title}
+        subtitle="Recent pipeline activity across project groups."
         titleVariant="sans"
         toolbar={
           <FilterBar
@@ -63,6 +66,13 @@ export function RunsFeedPage() {
             <Skeleton key={i} className={`${height} w-full rounded-none`} />
           ))}
         </div>
+      ) : isError && data === undefined ? (
+        <RecoveryState
+          as="h2"
+          title="Could not load runs"
+          description="The request failed. Your filters are kept."
+          onRetry={() => void refetch()}
+        />
       ) : runs.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-16 text-center">
           <GitCommitHorizontal size={36} className="text-muted-foreground/40" />

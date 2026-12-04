@@ -26,13 +26,18 @@ export function createTestQueryClient(): QueryClient {
  *   const router = createMemoryRouter([...], { initialEntries: [...] })
  *   renderWithProviders(<></>, { router })
  *
- * Each call creates a fresh QueryClient so tests are fully isolated.
+ * Each call creates a fresh QueryClient so tests are fully isolated, unless the test
+ * passes its own `queryClient` to refetch or inspect the cache.
  */
 export function renderWithProviders(
   ui: React.ReactElement,
-  opts?: { route?: InitialEntry; router?: ReturnType<typeof createMemoryRouter> },
+  opts?: {
+    route?: InitialEntry
+    router?: ReturnType<typeof createMemoryRouter>
+    queryClient?: QueryClient
+  },
 ): RenderResult {
-  const qc = createTestQueryClient()
+  const qc = opts?.queryClient ?? createTestQueryClient()
   if (opts?.router) {
     return render(
       <QueryClientProvider client={qc}>

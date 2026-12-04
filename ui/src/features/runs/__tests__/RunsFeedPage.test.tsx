@@ -1,7 +1,7 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
-import { renderWithProviders } from '@/test/render'
+import { createTestQueryClient, renderWithProviders } from '@/test/render'
 import { RunsFeedPage } from '../RunsFeedPage'
 import { useUIStore } from '@/store/ui'
 import type { PaginatedResponse, PipelineRun } from '@/types/api'
@@ -108,6 +108,46 @@ describe('RunsFeedPage', () => {
     await waitFor(() => {
       expect(screen.getAllByTestId('run-row')).toHaveLength(1)
     })
+  })
+
+  it('names the page Pipeline runs and says what the feed shows', async () => {
+    vi.mocked(fetchRunsFeed).mockResolvedValue(makeResponse([makeRun()]))
+    renderWithProviders(<RunsFeedPage />)
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Pipeline runs' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Recent pipeline activity across project groups.')).toBeInTheDocument()
+  })
+
+  it('shows an error with Retry under the filters when the feed request fails', async () => {
+    vi.mocked(fetchRunsFeed)
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValue(makeResponse([makeRun()]))
+    renderWithProviders(<RunsFeedPage />)
+    const alert = await screen.findByRole('alert')
+    expect(
+      within(alert).getByRole('heading', { level: 2, name: 'Could not load runs' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('No runs found')).not.toBeInTheDocument()
+    expect(await screen.findByLabelText('Filter by branch')).toBeInTheDocument()
+
+    await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByTestId('run-row')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps the rows on screen when a later refresh of the feed fails', async () => {
+    vi.mocked(fetchRunsFeed)
+      .mockResolvedValueOnce(makeResponse([makeRun()]))
+      .mockRejectedValue(new Error('boom'))
+    const queryClient = createTestQueryClient()
+    renderWithProviders(<RunsFeedPage />, { queryClient })
+    await screen.findByTestId('run-row')
+
+    await queryClient.refetchQueries()
+    await waitFor(() => expect(fetchRunsFeed).toHaveBeenCalledTimes(2))
+    expect(screen.getByTestId('run-row')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('shows an empty state with a hint and a link to /projects', async () => {

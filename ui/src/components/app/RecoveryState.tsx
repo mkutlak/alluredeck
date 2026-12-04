@@ -16,7 +16,10 @@ export function RecoveryState({
   as: Heading = 'h1',
 }: RecoveryStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 py-24 text-center">
+    <div
+      role={onRetry ? 'alert' : undefined}
+      className="flex flex-col items-center justify-center gap-3 py-24 text-center"
+    >
       <Heading className="text-lg font-medium">{title}</Heading>
       {description && <p className="text-muted-foreground text-sm">{description}</p>}
       <div className="flex items-center gap-2">

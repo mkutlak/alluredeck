@@ -95,7 +95,7 @@ describe('RunsFeedPage for keyboard and screen-reader users', () => {
 
   it('names the tab "Runs" while the feed is open', async () => {
     const { unmount } = await renderFeed()
-    expect(document.title).toBe('Runs — AllureDeck')
+    expect(document.title).toBe('Pipeline runs — AllureDeck')
     unmount()
     expect(document.title).toBe('AllureDeck')
   })
