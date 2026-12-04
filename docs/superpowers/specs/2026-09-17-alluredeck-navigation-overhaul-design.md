@@ -2,7 +2,7 @@
 
 Status: design approved 2026-09-17. Restart section added 2026-12-03, pending review.
 
-Date: 2026-09-17, updated 2026-12-03
+Date: 2026-09-17, updated 2026-12-03 and 2026-12-04
 
 ## Purpose
 
@@ -42,6 +42,12 @@ Martin's decisions:
 - Use approach A on a branch named `dev-v2`.
 - Allow edits to existing tests where this design changes the behaviour they assert. See Test Strategy.
 - Hide the breadcrumb bar when the trail has one item. See Breadcrumb Bar.
+
+Martin's decisions of 2026-12-04, taken before the second plan (`docs/superpowers/plans/2026-12-04-runs-validation-and-e2e.md`):
+
+- The runs feed gets no failure preview and no `Show all N failures` label. The row that `main` added in October already shows what failed before a click. See Runs Workspace.
+- The registry has no mobile label. No component read the field. See Route Registry.
+- `e2e/` gets one development dependency, `@axe-core/playwright` at an exact version, for the WCAG and contrast scan. The UI gets no new dependency.
 
 Claude's calls, open to correction:
 
@@ -188,7 +194,8 @@ Each registry entry contains these values.
 - Active destination identifier
 - Required role or capability
 - Project-context requirement
-- Mobile label
+
+The September list also had a mobile label. It was removed on 2026-12-04, because the mobile drawer and the section select show the same labels as the desktop.
 
 The registry covers every authenticated route. Unknown routes use the not-found definition.
 
@@ -256,13 +263,11 @@ Each run summary shows these values.
 
 Passing runs do not show a failure disclosure control.
 
-Failed runs show one failure preview before user action. The preview contains the test name, suite, badges, and first error line.
+Failed runs show their failing suites and the failure counts by origin before user action. The row opens on a click, and the client loads the detailed failure list then. It uses the existing failed-test endpoint and TanStack Query caching. Expanded content keeps the current detailed failure presentation.
 
-The client loads failure previews after it renders the main feed. It uses the existing failed-test endpoint and TanStack Query caching.
+The September design also had a one-failure preview in each closed row and a `Show all N failures` label. Martin dropped both on 2026-12-04: the October row already shows what failed, and a preview costs one more request for each failing run.
 
-The disclosure label states `Show all N failures`. Expanded content keeps the current detailed failure presentation.
-
-The Runs workspace includes loading, empty, filtered-empty, partial-preview, preview-error, page-error, and pagination states.
+The Runs workspace includes loading, empty, filtered-empty, page-error, and pagination states. A page error shows under the filter row, keeps the filters, and offers a retry action.
 
 Each run has its own page at `/runs/:groupId/:runKey`. `main` added this page in October 2026. The page belongs to Runs, and the sidebar keeps Runs active on it. The breadcrumb stays `Runs / <project group> / <run>`, as on `main`.
 
@@ -362,7 +367,9 @@ The global not-found page offers the same recovery routes. It does not redirect 
 
 Permission errors explain the required role and provide a safe return action. They do not hide the reason behind a generic error.
 
-Failure-preview errors do not block the Runs feed. The row keeps its failure count and offers a retry action.
+An error in the failure list of an opened run does not block the Runs feed. The row keeps its failure count and offers a retry action.
+
+A failed feed request shows an error with a retry action. It does not show the empty state.
 
 Long names, missing optional metadata, large result counts, and slow requests preserve the page hierarchy.
 
@@ -404,7 +411,7 @@ Use test-driven development for each behavior change.
 
 Add unit tests for route matching, breadcrumb generation, active navigation, role visibility, and project section grouping.
 
-Add component tests for mobile selection, drawer focus return, failure previews, error states, and responsive overflow behavior.
+Add component tests for mobile selection, drawer focus return, and error states. Check responsive overflow in a real browser, because jsdom has no layout.
 
 Add E2E coverage for these user journeys.
 
@@ -435,7 +442,7 @@ Follow `ui/CLAUDE.md`: coverage is a floor, not a goal. Do not add render-only o
 - Leaf projects show four primary sections.
 - Current project URLs remain valid.
 - Passing runs show no failure disclosure.
-- Failed runs show a failure preview before user action.
+- Failed runs show their failing suites before user action.
 - Desktop and mobile layouts have no unintended horizontal scrolling.
 - Keyboard users can operate every navigation control.
 - The UI quality gate and navigation E2E tests pass.
@@ -450,3 +457,4 @@ Follow `ui/CLAUDE.md`: coverage is a floor, not a goal. Do not add render-only o
 - Keep a small global sidebar and contextual project navigation.
 - Finish this design instead of a from-zero UI rewrite (2026-12-03).
 - Restart on a `dev-v2` branch from current `main` and port the September commits (2026-12-03).
+- No failure preview on the runs feed, no mobile label in the registry, and `@axe-core/playwright` as a pinned development dependency of `e2e/` (2026-12-04).

@@ -28,7 +28,7 @@ Plan: `docs/superpowers/plans/2026-12-03-navigation-and-projects.md`. Branch `de
 ## Next
 
 - Plan 1 is complete except the browser look (see Open failures). `dev-v2` is not pushed and not merged; it merges into `main` once, after Plan 2.
-- Write Plan 2 from the section "Input for Plan 2". Its first task is "the registry as the only source", before any new route.
+- Plan 2 is written (2026-12-04): `2026-12-04-runs-validation-and-e2e.md`, with its own progress file next to it. Continue there. Its first task is "the registry as the only source".
 
 ## Open failures
 
