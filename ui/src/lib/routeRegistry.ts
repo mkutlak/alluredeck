@@ -7,9 +7,9 @@ export const ROUTE_IDS = [
   'run',
   'projects',
   'projectIndex',
-  'projectAnalytics',
-  'projectKnownIssues',
   'projectDefects',
+  'projectKnownIssues',
+  'projectAnalytics',
   'projectTimeline',
   'projectAttachments',
   'buildDefects',
@@ -21,8 +21,8 @@ export const ROUTE_IDS = [
   'systemMonitor',
   'pendingProposals',
   'users',
-  'apiKeys',
   'profile',
+  'apiKeys',
   'dashboardRedirect',
   'notFound',
 ] as const
@@ -52,7 +52,8 @@ export interface RouteDefinition {
   activeDestination: SidebarDestination | null
   access: RouteAccess
   requiresProjectContext: boolean
-  mobileLabel: string
+  /** A page opened from another page; it offers a way back and is not a destination of its section. */
+  contextual: boolean
   accountLabel: string | null
   projectSection: ProjectSection | null
   contentFrame: ContentFrame
@@ -97,7 +98,6 @@ export const ROUTES = {
     sidebarGroup: 'work',
     sidebarLabel: 'Runs',
     activeDestination: 'runs',
-    mobileLabel: 'Runs',
   }),
   run: route({
     id: 'run',
@@ -106,7 +106,6 @@ export const ROUTES = {
     breadcrumbLabel: 'Run',
     breadcrumbParent: 'runs',
     activeDestination: 'runs',
-    mobileLabel: 'Runs',
   }),
   projects: route({
     id: 'projects',
@@ -116,7 +115,6 @@ export const ROUTES = {
     sidebarGroup: 'work',
     sidebarLabel: 'Projects',
     activeDestination: 'projects',
-    mobileLabel: 'Projects',
   }),
   projectIndex: projectRoute({
     id: 'projectIndex',
@@ -165,7 +163,6 @@ export const ROUTES = {
     breadcrumbLabel: 'Attachments',
     breadcrumbParent: 'projectIndex',
     projectSection: 'artifacts',
-    mobileLabel: 'Artifacts',
   }),
   buildDefects: projectRoute({
     id: 'buildDefects',
@@ -174,6 +171,7 @@ export const ROUTES = {
     breadcrumbLabel: 'Build Defects',
     breadcrumbParent: 'projectDefects',
     projectSection: 'failures',
+    contextual: true,
   }),
   projectCompare: projectRoute({
     id: 'projectCompare',
@@ -182,6 +180,7 @@ export const ROUTES = {
     breadcrumbLabel: 'Build Comparison',
     breadcrumbParent: 'projectIndex',
     projectSection: 'overview',
+    contextual: true,
   }),
   projectTests: projectRoute({
     id: 'projectTests',
@@ -190,6 +189,7 @@ export const ROUTES = {
     breadcrumbLabel: 'Tests',
     breadcrumbParent: 'projectIndex',
     projectSection: 'overview',
+    contextual: true,
   }),
   projectReport: projectRoute({
     id: 'projectReport',
@@ -198,6 +198,7 @@ export const ROUTES = {
     breadcrumbLabel: 'Report',
     breadcrumbParent: 'projectIndex',
     contentFrame: 'full-width',
+    contextual: true,
   }),
   projectTrace: projectRoute({
     id: 'projectTrace',
@@ -207,6 +208,7 @@ export const ROUTES = {
     breadcrumbParent: 'projectIndex',
     projectSection: 'artifacts',
     contentFrame: 'full-width',
+    contextual: true,
   }),
   webhooks: route({
     id: 'webhooks',
@@ -218,7 +220,6 @@ export const ROUTES = {
     sidebarLabel: 'Webhooks',
     activeDestination: 'webhooks',
     access: editorAccess,
-    mobileLabel: 'Webhooks',
   }),
   systemMonitor: route({
     id: 'systemMonitor',
@@ -230,7 +231,6 @@ export const ROUTES = {
     sidebarLabel: 'System Monitor',
     activeDestination: 'systemMonitor',
     access: adminAccess,
-    mobileLabel: 'System Monitor',
   }),
   pendingProposals: route({
     id: 'pendingProposals',
@@ -242,7 +242,6 @@ export const ROUTES = {
     sidebarLabel: 'Pending Proposals',
     activeDestination: 'pendingProposals',
     access: mcpAdminAccess,
-    mobileLabel: 'Proposals',
   }),
   users: route({
     id: 'users',
@@ -254,7 +253,6 @@ export const ROUTES = {
     sidebarLabel: 'Users',
     activeDestination: 'users',
     access: adminAccess,
-    mobileLabel: 'Users',
   }),
   apiKeys: route({
     id: 'apiKeys',
@@ -262,7 +260,6 @@ export const ROUTES = {
     title: 'API Keys',
     breadcrumbLabel: 'API Keys',
     accountLabel: 'API Keys',
-    mobileLabel: 'API Keys',
   }),
   profile: route({
     id: 'profile',
@@ -270,7 +267,6 @@ export const ROUTES = {
     title: 'Profile',
     breadcrumbLabel: 'Profile',
     accountLabel: 'Profile',
-    mobileLabel: 'Profile',
   }),
   dashboardRedirect: route({
     id: 'dashboardRedirect',
@@ -278,14 +274,12 @@ export const ROUTES = {
     title: 'Projects',
     breadcrumbLabel: 'Projects',
     activeDestination: 'projects',
-    mobileLabel: 'Projects',
   }),
   notFound: route({
     id: 'notFound',
     pattern: '*',
     title: 'Page not found',
     breadcrumbLabel: 'Page not found',
-    mobileLabel: 'Page not found',
   }),
 } satisfies Record<RouteId, RouteDefinition>
 
@@ -329,6 +323,36 @@ export function getVisibleRoutes(context: RouteVisibilityContext): RouteDefiniti
   )
 }
 
+export const PROJECT_SECTION_LABELS: Record<ProjectSection, string> = {
+  overview: 'Overview',
+  failures: 'Failures',
+  trends: 'Trends',
+  artifacts: 'Artifacts',
+  pipelineRuns: 'Pipeline Runs',
+}
+
+/** The pages of a section in navigation order; the section opens on the first. Contextual pages are left out. */
+export function getSectionRoutes(section: ProjectSection): RouteDefinition[] {
+  if (section === 'pipelineRuns') return [ROUTES.projectIndex]
+  return ROUTE_IDS.map((id) => ROUTES[id]).filter(
+    (routeDefinition) => routeDefinition.projectSection === section && !routeDefinition.contextual,
+  )
+}
+
+/** `projectId` is a numeric id, or an already encoded slug for a project that did not resolve. */
+export function projectRoutePath(
+  routeDefinition: RouteDefinition,
+  projectId: number | string,
+): string {
+  return routeDefinition.pattern.replace(':id', String(projectId))
+}
+
+export function getAccountRoutes(context: RouteVisibilityContext): RouteDefinition[] {
+  return getVisibleRoutes(context).filter(
+    (routeDefinition) => routeDefinition.accountLabel !== null,
+  )
+}
+
 const SIDEBAR_GROUPS = [
   { id: 'work', label: 'Work' },
   { id: 'integrations', label: 'Integrations' },
@@ -353,7 +377,7 @@ export function getActiveDestination(pathname: string): SidebarDestination | nul
 export function getRouteTitle(pathname: string, context: ProjectRouteContext = {}): string {
   const matched = matchRoute(pathname)
   if (matched.route.id === 'projectIndex' && isParentProject(context.project)) {
-    return 'Pipeline Runs'
+    return PROJECT_SECTION_LABELS.pipelineRuns
   }
   return matched.route.title
 }
@@ -410,11 +434,9 @@ export function getRouterPath(routeId: RouteId, parentId?: RouteId): string {
 }
 
 type RouteOverrides = Partial<
-  Omit<RouteDefinition, 'id' | 'pattern' | 'title' | 'breadcrumbLabel' | 'mobileLabel'>
+  Omit<RouteDefinition, 'id' | 'pattern' | 'title' | 'breadcrumbLabel'>
 > &
-  Pick<RouteDefinition, 'id' | 'pattern' | 'title' | 'breadcrumbLabel' | 'mobileLabel'>
-
-type ProjectRouteOverrides = Omit<RouteOverrides, 'mobileLabel'> & { mobileLabel?: string }
+  Pick<RouteDefinition, 'id' | 'pattern' | 'title' | 'breadcrumbLabel'>
 
 function route(overrides: RouteOverrides): RouteDefinition {
   return {
@@ -424,6 +446,7 @@ function route(overrides: RouteOverrides): RouteDefinition {
     activeDestination: null,
     access: viewerAccess,
     requiresProjectContext: false,
+    contextual: false,
     accountLabel: null,
     projectSection: null,
     contentFrame: 'inset',
@@ -431,11 +454,10 @@ function route(overrides: RouteOverrides): RouteDefinition {
   }
 }
 
-function projectRoute(overrides: ProjectRouteOverrides): RouteDefinition {
+function projectRoute(overrides: RouteOverrides): RouteDefinition {
   return route({
     activeDestination: 'projects',
     requiresProjectContext: true,
-    mobileLabel: overrides.title,
     ...overrides,
   })
 }
@@ -452,7 +474,7 @@ export function runLabel(runKey: string): string {
   return /^[0-9a-f]{12,}$/i.test(runKey) && /[a-f]/i.test(runKey) ? runKey.slice(0, 7) : runKey
 }
 
-function isParentProject(project: ProjectEntry | undefined): boolean {
+export function isParentProject(project: Pick<ProjectEntry, 'children'> | undefined): boolean {
   return (project?.children?.length ?? 0) > 0
 }
 
@@ -475,7 +497,7 @@ function projectBreadcrumbs(
     if (project) descriptors.push(projectDescriptor(project, false))
     else descriptors.push({ label: projectLabel, current: false })
     descriptors.push({
-      label: getRouteTitle(matched.route.pattern.replace(':id', matched.params.id ?? ''), context),
+      label: getRouteTitle(projectRoutePath(matched.route, matched.params.id ?? ''), context),
       routeId: 'projectIndex',
       current: true,
     })
@@ -485,12 +507,16 @@ function projectBreadcrumbs(
   if (project) descriptors.push(projectDescriptor(project, false))
   else descriptors.push({ label: projectLabel, current: false })
 
-  const section = virtualSection(matched.route.projectSection)
-  if (section && section.label !== matched.route.breadcrumbLabel) {
+  const section = matched.route.projectSection
+  if (
+    section &&
+    section !== 'overview' &&
+    PROJECT_SECTION_LABELS[section] !== matched.route.breadcrumbLabel
+  ) {
     const projectId = project?.project_id ?? encodeURIComponent(matched.params.id ?? '')
     descriptors.push({
-      label: section.label,
-      href: `/projects/${projectId}/${section.path}`,
+      label: PROJECT_SECTION_LABELS[section],
+      href: projectRoutePath(getSectionRoutes(section)[0] ?? ROUTES.projectIndex, projectId),
       current: false,
     })
   }
@@ -537,11 +563,4 @@ function projectDescriptor(project: ProjectEntry, current: boolean): BreadcrumbD
 
 function projectName(project: ProjectEntry): string {
   return project.display_name || project.slug
-}
-
-function virtualSection(section: ProjectSection | null): { label: string; path: string } | null {
-  if (section === 'failures') return { label: 'Failures', path: 'defects' }
-  if (section === 'trends') return { label: 'Trends', path: 'analytics' }
-  if (section === 'artifacts') return { label: 'Artifacts', path: 'attachments' }
-  return null
 }

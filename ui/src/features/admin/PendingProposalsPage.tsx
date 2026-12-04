@@ -45,6 +45,7 @@ import {
 import type { DefectProposal, FlakyProposal, KnownIssueProposal, ProposalType } from '@/types/proposals'
 import { env } from '@/lib/env'
 import { useDocumentTitle } from '@/lib/useDocumentTitle'
+import { ROUTES } from '@/lib/routeRegistry'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -387,7 +388,7 @@ function TabBar({ active, onChange }: TabBarProps) {
 function McpDisabled() {
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Pending Proposals</h1>
+      <h1 className="text-2xl font-bold">{ROUTES.pendingProposals.title}</h1>
       <div className="text-muted-foreground flex flex-col items-center gap-2 py-16 text-center">
         <Inbox className="h-12 w-12 opacity-40" />
         <p className="text-lg font-medium">MCP server is not enabled</p>
@@ -405,7 +406,7 @@ function McpDisabled() {
 const LIMIT = 20
 
 export function PendingProposalsPage() {
-  useDocumentTitle(`Pending Proposals — ${env.appTitle}`)
+  useDocumentTitle(`${ROUTES.pendingProposals.title} — ${env.appTitle}`)
   const queryClient = useQueryClient()
 
   const [activeTab, setActiveTab] = useState<TabType>('defect')
@@ -544,7 +545,7 @@ export function PendingProposalsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Pending Proposals</h1>
+      <h1 className="text-2xl font-bold">{ROUTES.pendingProposals.title}</h1>
 
       <Card>
         <CardHeader>

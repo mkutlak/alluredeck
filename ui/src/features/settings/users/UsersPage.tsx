@@ -28,11 +28,12 @@ import {
 } from './hooks/useUsers'
 import { env } from '@/lib/env'
 import { useDocumentTitle } from '@/lib/useDocumentTitle'
+import { ROUTES } from '@/lib/routeRegistry'
 
 const PAGE_SIZE = 20
 
 export function UsersPage() {
-  useDocumentTitle(`Users — ${env.appTitle}`)
+  useDocumentTitle(`${ROUTES.users.title} — ${env.appTitle}`)
   const isAdmin = useAuthStore(selectIsAdmin)
 
   if (!isAdmin) {
@@ -118,7 +119,7 @@ function UsersPageContent() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Users</h1>
+          <h1 className="text-2xl font-semibold">{ROUTES.users.title}</h1>
           <p className="text-muted-foreground text-sm">Manage user accounts and roles.</p>
         </div>
         <Button onClick={() => setInviteOpen(true)}>

@@ -10,9 +10,10 @@ import { CreatedKeyDialog } from './components/CreatedKeyDialog'
 import { DeleteAPIKeyDialog } from './components/DeleteAPIKeyDialog'
 import { env } from '@/lib/env'
 import { useDocumentTitle } from '@/lib/useDocumentTitle'
+import { ROUTES } from '@/lib/routeRegistry'
 
 export function APIKeysPage() {
-  useDocumentTitle(`API Keys — ${env.appTitle}`)
+  useDocumentTitle(`${ROUTES.apiKeys.title} — ${env.appTitle}`)
   const [createOpen, setCreateOpen] = useState(false)
   const [createdKey, setCreatedKey] = useState<APIKeyCreated | null>(null)
   const [deletingKey, setDeletingKey] = useState<APIKey | null>(null)
@@ -23,7 +24,7 @@ export function APIKeysPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">API Keys</h1>
+          <h1 className="text-2xl font-bold">{ROUTES.apiKeys.title}</h1>
           <p className="text-muted-foreground mt-1 text-sm">
             Create API keys for programmatic access from CI/CD pipelines.
           </p>

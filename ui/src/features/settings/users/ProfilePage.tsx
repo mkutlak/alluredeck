@@ -11,6 +11,7 @@ import { ChangePasswordCard } from './components/ChangePasswordCard'
 import type { User } from '@/types/api'
 import { env } from '@/lib/env'
 import { useDocumentTitle } from '@/lib/useDocumentTitle'
+import { ROUTES } from '@/lib/routeRegistry'
 
 interface ProfileFormProps {
   me: User
@@ -181,7 +182,7 @@ function DisplayCard() {
 }
 
 export function ProfilePage() {
-  useDocumentTitle(`Profile — ${env.appTitle}`)
+  useDocumentTitle(`${ROUTES.profile.title} — ${env.appTitle}`)
   const { data: me, isLoading, isError } = useMeQuery()
 
   if (isLoading) {
@@ -203,7 +204,7 @@ export function ProfilePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Profile</h1>
+        <h1 className="text-2xl font-semibold">{ROUTES.profile.title}</h1>
         <p className="text-muted-foreground text-sm">Your account information.</p>
       </div>
       <ProfileForm me={me} />

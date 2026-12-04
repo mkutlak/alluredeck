@@ -31,6 +31,7 @@ import { FlakyTestsCard } from '@/features/projects/FlakyTestsCard'
 import { PipelineRunsTab } from '@/features/pipeline'
 import { formatProjectLabel } from '@/lib/projectLabel'
 import { useProjectFromParam } from '@/lib/resolveProject'
+import { isParentProject } from '@/lib/routeRegistry'
 import { ReportHistoryTable } from './ReportHistoryTable'
 import { ReportPagination } from './ReportPagination'
 import {
@@ -63,7 +64,6 @@ export function OverviewTab() {
   // Hierarchy detection + numeric project_id for links: resolve the route param
   // (which may be a slug) the same way ProjectLayout does.
   const { project: currentProject, projects: allProjects } = useProjectFromParam(projectId)
-  const isParentProject = (currentProject?.children?.length ?? 0) > 0
 
   const handleToggleBuild = (id: string) => {
     setSelectedBuilds((prev) => toggleCompareSelection(prev, id))
@@ -116,7 +116,7 @@ export function OverviewTab() {
   if (!projectId) return null
 
   // Parent project view: show pipeline runs grouped by commit SHA
-  if (isParentProject) {
+  if (isParentProject(currentProject)) {
     return (
       <PipelineRunsTab
         projectId={projectId}

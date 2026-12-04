@@ -4,7 +4,7 @@ import { resolveProjectFromParam, useProjectFromParam } from '@/lib/resolveProje
 import { formatProjectLabel } from '@/lib/projectLabel'
 import { projectLocalItems, projectSectionItems } from '@/lib/projectNav'
 import { safeReturnTo } from '@/lib/returnTo'
-import { getProjectSection, getRouteTitle, matchRoute, type RouteId } from '@/lib/routeRegistry'
+import { getProjectSection, getRouteTitle, isParentProject, matchRoute } from '@/lib/routeRegistry'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/auth'
 import { useDocumentTitle } from '@/lib/useDocumentTitle'
@@ -21,15 +21,6 @@ import {
 } from '@/components/ui/select'
 import { ProjectActionsMenu } from '@/components/app/ProjectActionsMenu'
 import { ProjectSummaryChips } from '@/features/projects/ProjectSummaryChips'
-
-// Pages opened from another page, which they offer a way back to.
-const CONTEXTUAL_ROUTES: readonly RouteId[] = [
-  'buildDefects',
-  'projectCompare',
-  'projectTests',
-  'projectReport',
-  'projectTrace',
-]
 
 export function ProjectLayout() {
   const { id: projectId } = useParams<{ id: string }>()
@@ -50,7 +41,7 @@ export function ProjectLayout() {
   )
 
   // A full-width route sits in a main area without padding, so the header keeps its own.
-  const { id, contentFrame } = matchRoute(pathname).route
+  const { id, contentFrame, contextual } = matchRoute(pathname).route
   const fullWidth = contentFrame === 'full-width'
 
   if (isLoading) {
@@ -63,8 +54,6 @@ export function ProjectLayout() {
   }
 
   if (!project) return null
-
-  const isParentProject = (project.children?.length ?? 0) > 0
 
   const projectContext = { project, parentProject }
   let section = getProjectSection(pathname, projectContext)
@@ -100,7 +89,9 @@ export function ProjectLayout() {
             ) : undefined
           }
           meta={
-            isParentProject ? undefined : <ProjectSummaryChips projectId={project.project_id} />
+            isParentProject(project) ? undefined : (
+              <ProjectSummaryChips projectId={project.project_id} />
+            )
           }
           actions={<ProjectActionsMenu />}
           toolbar={
@@ -128,9 +119,7 @@ export function ProjectLayout() {
             </div>
           }
         />
-        {CONTEXTUAL_ROUTES.includes(id) && (
-          <ReturnLink fallback={`/projects/${project.project_id}`} />
-        )}
+        {contextual && <ReturnLink fallback={`/projects/${project.project_id}`} />}
       </div>
 
       <Outlet />

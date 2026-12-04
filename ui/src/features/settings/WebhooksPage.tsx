@@ -18,9 +18,10 @@ import { formatProjectLabel } from '@/lib/projectLabel'
 import { WebhookList } from './components/WebhookList'
 import { env } from '@/lib/env'
 import { useDocumentTitle } from '@/lib/useDocumentTitle'
+import { ROUTES } from '@/lib/routeRegistry'
 
 export function WebhooksPage() {
-  useDocumentTitle(`Webhooks — ${env.appTitle}`)
+  useDocumentTitle(`${ROUTES.webhooks.title} — ${env.appTitle}`)
   const [searchParams, setSearchParams] = useSearchParams()
   const projectId = searchParams.get('project') ?? ''
 
@@ -44,7 +45,7 @@ export function WebhooksPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Webhooks</h1>
+          <h1 className="text-2xl font-bold">{ROUTES.webhooks.title}</h1>
           <p className="text-muted-foreground mt-1 text-sm">
             Manage webhook notifications for project events.
           </p>

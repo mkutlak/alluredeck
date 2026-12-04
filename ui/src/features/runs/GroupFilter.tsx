@@ -3,6 +3,7 @@ import { ChevronDown, Layers } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 
 import { projectIndexOptions } from '@/lib/queries'
+import { isParentProject } from '@/lib/routeRegistry'
 import { formatProjectLabel } from '@/lib/projectLabel'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -15,7 +16,7 @@ export function GroupFilter() {
 
   const { data } = useQuery(projectIndexOptions())
   const projects = data?.data ?? []
-  const groups = projects.filter((p) => (p.children?.length ?? 0) > 0)
+  const groups = projects.filter(isParentProject)
 
   const toggle = (id: number) => {
     setGroupIds(groupIds.includes(id) ? groupIds.filter((g) => g !== id) : [...groupIds, id])

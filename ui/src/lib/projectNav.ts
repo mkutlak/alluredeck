@@ -1,4 +1,12 @@
-import type { ProjectSection } from '@/lib/routeRegistry'
+import {
+  PROJECT_SECTION_LABELS,
+  ROUTES,
+  getSectionRoutes,
+  isParentProject,
+  projectRoutePath,
+  type ProjectSection,
+  type RouteId,
+} from '@/lib/routeRegistry'
 import type { ProjectEntry } from '@/types/api'
 
 export interface NavItem {
@@ -15,7 +23,22 @@ export interface SectionItem {
   'data-testid': string
 }
 
-const isParent = (project: ProjectEntry) => (project.children?.length ?? 0) > 0
+const SECTION_TEST_IDS: Record<ProjectSection, string> = {
+  overview: 'sidebar-nav-overview',
+  failures: 'sidebar-nav-failures',
+  trends: 'sidebar-nav-trends',
+  artifacts: 'sidebar-nav-attachments',
+  pipelineRuns: 'sidebar-nav-overview',
+}
+
+const ROUTE_TEST_IDS: Partial<Record<RouteId, string>> = {
+  projectDefects: 'sidebar-nav-defects',
+  projectKnownIssues: 'sidebar-nav-known-issues',
+  projectAnalytics: 'sidebar-nav-analytics',
+  projectTimeline: 'sidebar-nav-timeline',
+}
+
+const LEAF_SECTIONS: readonly ProjectSection[] = ['overview', 'failures', 'trends', 'artifacts']
 
 /**
  * The sections of a project's pages. A parent is a pure roll-up (IA redesign spec,
@@ -24,52 +47,15 @@ const isParent = (project: ProjectEntry) => (project.children?.length ?? 0) > 0
 export function projectSectionItems(project: ProjectEntry | undefined): SectionItem[] {
   if (!project) return []
 
-  const base = `/projects/${project.project_id}`
-  if (isParent(project)) {
-    return [
-      {
-        section: 'pipelineRuns',
-        to: base,
-        label: 'Pipeline Runs',
-        'data-testid': 'sidebar-nav-overview',
-      },
-    ]
-  }
-
-  return [
-    { section: 'overview', to: base, label: 'Overview', 'data-testid': 'sidebar-nav-overview' },
-    {
-      section: 'failures',
-      to: `${base}/defects`,
-      label: 'Failures',
-      'data-testid': 'sidebar-nav-failures',
-    },
-    {
-      section: 'trends',
-      to: `${base}/analytics`,
-      label: 'Trends',
-      'data-testid': 'sidebar-nav-trends',
-    },
-    {
-      section: 'artifacts',
-      to: `${base}/attachments`,
-      label: 'Artifacts',
-      'data-testid': 'sidebar-nav-attachments',
-    },
-  ]
-}
-
-const LOCAL_ITEMS: Partial<
-  Record<ProjectSection, { label: string; path: string; testId: string }[]>
-> = {
-  failures: [
-    { label: 'Defects', path: '/defects', testId: 'sidebar-nav-defects' },
-    { label: 'Known Issues', path: '/known-issues', testId: 'sidebar-nav-known-issues' },
-  ],
-  trends: [
-    { label: 'Analytics', path: '/analytics', testId: 'sidebar-nav-analytics' },
-    { label: 'Timeline', path: '/timeline', testId: 'sidebar-nav-timeline' },
-  ],
+  const sections: readonly ProjectSection[] = isParentProject(project)
+    ? ['pipelineRuns']
+    : LEAF_SECTIONS
+  return sections.map((section) => ({
+    section,
+    to: projectRoutePath(getSectionRoutes(section)[0] ?? ROUTES.projectIndex, project.project_id),
+    label: PROJECT_SECTION_LABELS[section],
+    'data-testid': SECTION_TEST_IDS[section],
+  }))
 }
 
 /** The pages inside a section that has more than one: Failures and Trends. */
@@ -77,12 +63,14 @@ export function projectLocalItems(
   project: ProjectEntry | undefined,
   section: ProjectSection | null,
 ): NavItem[] {
-  if (!project || isParent(project) || !section) return []
+  if (!project || isParentProject(project) || !section) return []
 
-  return (LOCAL_ITEMS[section] ?? []).map(({ label, path, testId }) => ({
-    to: `/projects/${project.project_id}${path}`,
-    label,
+  const routes = getSectionRoutes(section)
+  if (routes.length < 2) return []
+  return routes.map((route) => ({
+    to: projectRoutePath(route, project.project_id),
+    label: route.title,
     end: false,
-    'data-testid': testId,
+    'data-testid': ROUTE_TEST_IDS[route.id] ?? '',
   }))
 }

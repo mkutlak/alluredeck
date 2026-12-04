@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { projectIndexOptions } from '@/lib/queries'
+import { isParentProject } from '@/lib/routeRegistry'
 import { useFeedBranches } from './useFeedBranches'
 import { useFeedParams } from './useFeedParams'
 import { Combobox } from '@/components/ui/combobox'
@@ -9,9 +10,7 @@ export function FeedBranchSelect() {
   const { branch, setBranch, groupIds } = useFeedParams()
 
   const { data: projectsResp } = useQuery(projectIndexOptions())
-  const allParentIds = (projectsResp?.data ?? [])
-    .filter((p) => (p.children?.length ?? 0) > 0)
-    .map((p) => p.project_id)
+  const allParentIds = (projectsResp?.data ?? []).filter(isParentProject).map((p) => p.project_id)
 
   const parentIds = groupIds.length > 0 ? groupIds : allParentIds
 

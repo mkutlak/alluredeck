@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/app/PageHeader'
 import { FilterBar } from '@/components/app/FilterBar'
 import { SearchInput } from '@/components/ui/SearchInput'
+import { ROUTES } from '@/lib/routeRegistry'
 import type { DashboardProjectEntry } from '@/types/api'
 
 interface DashboardHeaderProps {
@@ -30,7 +31,7 @@ export function DashboardHeader({
 }: DashboardHeaderProps) {
   return (
     <PageHeader
-      title="Projects"
+      title={ROUTES.projects.title}
       titleVariant="sans"
       subtitle={`${projects.length} project${projects.length !== 1 ? 's' : ''}`}
       actions={

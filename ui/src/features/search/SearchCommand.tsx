@@ -17,6 +17,7 @@ import { search } from '@/api/search'
 import { queryKeys } from '@/lib/query-keys'
 import { projectIndexOptions } from '@/lib/queries'
 import { formatProjectLabel } from '@/lib/projectLabel'
+import { isParentProject } from '@/lib/routeRegistry'
 
 type SearchCommandContextValue = {
   open: boolean
@@ -80,9 +81,7 @@ export function SearchCommand({ children }: { children?: React.ReactNode }) {
   const { data: projectIndex } = useQuery(projectIndexOptions())
 
   const groupIds = new Set<number>(
-    (projectIndex?.data ?? [])
-      .filter((p) => (p.children?.length ?? 0) > 0)
-      .map((p) => p.project_id),
+    (projectIndex?.data ?? []).filter(isParentProject).map((p) => p.project_id),
   )
 
   const projects = data?.data.projects ?? []

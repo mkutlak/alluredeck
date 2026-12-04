@@ -16,9 +16,10 @@ import type { SortDir, SortField } from './components/sort'
 import { buildProjectTree } from './components/tree'
 import { env } from '@/lib/env'
 import { useDocumentTitle } from '@/lib/useDocumentTitle'
+import { ROUTES } from '@/lib/routeRegistry'
 
 export function DashboardPage() {
-  useDocumentTitle(`Projects — ${env.appTitle}`)
+  useDocumentTitle(`${ROUTES.projects.title} — ${env.appTitle}`)
   const [createOpen, setCreateOpen] = useState(false)
   const [reorganizing, setReorganizing] = useState(false)
   const [search, setSearch] = useState('')
@@ -100,7 +101,7 @@ export function DashboardPage() {
     return (
       <div>
         <div className="mb-6">
-          <h1 className="text-2xl font-bold">Projects</h1>
+          <h1 className="text-2xl font-bold">{ROUTES.projects.title}</h1>
         </div>
         <div className="space-y-2">
           {Array.from({ length: 4 }).map((_, i) => (

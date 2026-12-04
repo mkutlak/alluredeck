@@ -1,17 +1,22 @@
 import type { ProjectEntry } from '@/types/api'
 import {
   ROUTES,
+  getAccountRoutes,
   getActiveDestination,
   getBreadcrumbs,
   getProjectSection,
   getRouteTitle,
   getRouterPath,
+  getSectionRoutes,
   getSidebarGroups,
   getVisibleRoutes,
+  isParentProject,
   isRouteVisible,
   matchRoute,
+  projectRoutePath,
   runLabel,
   type ProjectRouteContext,
+  type ProjectSection,
   type RouteId,
 } from './routeRegistry'
 
@@ -82,7 +87,6 @@ describe('route registry', () => {
       expect(route.breadcrumbLabel).toEqual(expect.any(String))
       expect(route.access.minimumRole).toEqual(expect.any(String))
       expect(route.requiresProjectContext).toEqual(expect.any(Boolean))
-      expect(route.mobileLabel).toEqual(expect.any(String))
       expect(route.contentFrame).toEqual(expect.any(String))
       expect(route).toHaveProperty('breadcrumbParent')
       expect(route).toHaveProperty('sidebarGroup')
@@ -422,7 +426,6 @@ describe('route registry', () => {
 
   it('titles the run page and gives it no sidebar entry', () => {
     expect(ROUTES.run.sidebarLabel).toBeNull()
-    expect(ROUTES.run.mobileLabel).toBe('Runs')
     expect(getRouteTitle('/runs/7/abc1234def5678')).toBe('Run')
   })
 
@@ -478,5 +481,38 @@ describe('route registry', () => {
     expect(runLabel('4711')).toBe('4711')
     expect(runLabel('6f1c-4d2a-9b7e')).toBe('6f1c-4d2a-9b7e')
     expect(runLabel('gh/run 7')).toBe('gh/run 7')
+  })
+
+  it('lists the pages of a section in navigation order, without contextual pages', () => {
+    const ids = (section: ProjectSection) => getSectionRoutes(section).map((r) => r.id)
+    expect(ids('overview')).toEqual(['projectIndex'])
+    expect(ids('failures')).toEqual(['projectDefects', 'projectKnownIssues'])
+    expect(ids('trends')).toEqual(['projectAnalytics', 'projectTimeline'])
+    expect(ids('artifacts')).toEqual(['projectAttachments'])
+    expect(ids('pipelineRuns')).toEqual(['projectIndex'])
+  })
+
+  it('builds a project path from a route', () => {
+    expect(projectRoutePath(ROUTES.projectIndex, 12)).toBe('/projects/12')
+    expect(projectRoutePath(ROUTES.projectKnownIssues, 12)).toBe('/projects/12/known-issues')
+    expect(projectRoutePath(ROUTES.projectDefects, 'web%2Fshop')).toBe(
+      '/projects/web%2Fshop/defects',
+    )
+  })
+
+  it('offers Profile, then API Keys, as the account destinations of every role', () => {
+    for (const role of ['viewer', 'editor', 'admin'] as const) {
+      expect(getAccountRoutes({ roles: [role] }).map((r) => r.accountLabel)).toEqual([
+        'Profile',
+        'API Keys',
+      ])
+    }
+  })
+
+  it('tells a parent project from a leaf', () => {
+    expect(isParentProject({ children: [12] })).toBe(true)
+    expect(isParentProject({ children: [] })).toBe(false)
+    expect(isParentProject({})).toBe(false)
+    expect(isParentProject(undefined)).toBe(false)
   })
 })
