@@ -91,7 +91,7 @@ Open a project and click the section **Failures** in the project header. Defects
 | Muted | Defects with resolution `muted` |
 | Regressions | Defects that were fixed or muted but reappeared |
 
-A trend chart below the cards shows defect counts per build over time.
+Below the cards, a placeholder (**Defect trends coming soon**) marks the place of a chart of defect counts per build. The chart is not built yet.
 
 **Table columns:** category badge, normalised error message, affected test count, first seen / last seen build, and flags for new / regression status.
 

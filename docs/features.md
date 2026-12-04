@@ -358,7 +358,7 @@ Defects group repeat test failures by **error fingerprint**, so a cluster of tes
 
 Each defect has a fingerprint, a category (`product_bug`, `test_bug`, `infrastructure`, `to_investigate`), a resolution (`open`, `fixed`, `muted`, `won't fix`), first/last seen build, occurrence count, and an optional link to a Known Issue.
 
-The project-level view (the **Defects** page, the first page of section **Failures**) shows summary stat cards (Open, Fixed, Muted, Regressions), a build trend chart, and a filterable/sortable/paginated table. Clicking a row opens an inline detail drawer. Bulk actions let you set category or resolution across many defects at once. A build-scoped view at `/projects/{id}/builds/{buildId}/defects` shows only defects from a specific build; nothing in the UI links to it yet.
+The project-level view (the **Defects** page, the first page of section **Failures**) shows summary stat cards (Open, Fixed, Muted, Regressions), a placeholder for the build trend chart (**Defect trends coming soon**), and a filterable/sortable/paginated table. Clicking a row opens an inline detail drawer. Bulk actions let you set category or resolution across many defects at once. A build-scoped view at `/projects/{id}/builds/{buildId}/defects` shows only defects from a specific build; nothing in the UI links to it yet.
 
 See [Defects](defects.md) for the full fingerprinting explanation, field reference, filter options, and API endpoints.
 
