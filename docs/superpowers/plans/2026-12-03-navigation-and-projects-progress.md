@@ -15,10 +15,13 @@ Plan: `docs/superpowers/plans/2026-12-03-navigation-and-projects.md`. Branch `de
 - Task 6: the sidebar renders from the registry in the groups Work, Integrations and Administration; one destination is current at a time; API Keys left the sidebar and Users left the account menu (`6ecb877`).
 - Task 7: one role gate in the shell ("This page needs the admin role" replaces the silent redirects); focus moves to the page heading after a navigation; home link named AllureDeck; search hint by platform; announced page loader; sidebar navigation named Main; pages no longer add a second inset (`5ee1abe`).
 - Phase C review (tasks 6 and 7): two findings fixed in `1ba4c4c` (heading focus survives a page that swaps its heading; the proposals tab bar is a named navigation, and the test rejects an unnamed one). Re-review clean. 179 test files, 1127 tests pass.
+- Task 8: the Projects page is one hierarchy table (parents first, then standalone projects) with one search that filters parents and children; the Grouped/All switch and the group drill-down are gone; a parent's name links to its project page (`164eb25`).
+- Task 9: drag and drop of projects works only between `Reorganize` and `Done`, and only for an administrator (`6dc4914`).
+- Phase D review (tasks 8 and 9): two findings fixed in `161a32a` (focus stays on the Reorganize/Done button and the status region exists before its text; the chevron of a parent that the search holds open is disabled). The drag sensors are no longer switched off outside the mode, because rows already ignore drags there. Re-review clean. 180 test files, 1141 tests pass.
 
 ## Next
 
-- Phase D: task 8 (projects hierarchy browser), task 9 (reorganize mode). Then the phase D review, then task 10 (gate, browser look, whole-branch review).
+- Task 10: full UI gate, browser look, whole-branch review, TRACKER.md entry. Then Plan 2.
 
 ## Open failures
 
@@ -31,13 +34,37 @@ Plan: `docs/superpowers/plans/2026-12-03-navigation-and-projects.md`. Branch `de
 - A report page's trail is `Projects / <project> / Report #<id>`; the `Overview` link crumb of `main` is gone.
 - `TestHistoryPage` still shows the heading "Test History"; the registry title and breadcrumb say `Tests`, as on `main`.
 
-## Notes for Plan 2
+## Input for Plan 2
 
-- `e2e/tests/dashboard-navigation.spec.ts` ("navigate project tabs") looks for the analytics, defects and timeline test ids inside `Project sections`. Since task 5 they sit in the local navigation of Failures and Trends. The spec fails until Plan 2 updates it.
-- The report and trace viewer frames are asserted by class names only. They need a look in a browser.
-- Task 6 changed what the end-to-end specs can find: the sidebar link "API Keys" and the account-menu item "Users" are gone, the sidebar group "Home" is now "Work", and Webhooks sits in a new group "Integrations".
-- Task 7 changed more names the end-to-end specs can find: the home link is named "AllureDeck" (the logo `alt` is empty), the sidebar navigation is named `Main`, the page loader has `role="status"`, and a page the role may not open shows "This page needs the <role> role" in place of a redirect.
-- The active sidebar item (blue bar, tonal background, stronger text) is asserted by class names only. Check light mode, dark mode, the collapsed sidebar and the mobile drawer in a browser.
+Plan 2 covers the spec sections Runs Workspace, Responsive Behavior, Accessibility, and the E2E list in Test Strategy. Start it with an audit of `e2e/`: no end-to-end spec was run or edited in Plan 1.
+
+End-to-end specs known to fail on `dev-v2`:
+
+- `e2e/tests/dashboard-navigation.spec.ts` lines 11 and 23, and `e2e/tests/visual-regression.spec.ts` line 24, click the button `All` of the Projects page. The `View mode` switch (`Grouped`, `All`) is gone. Children show after their parent is expanded or when a search matches them.
+- `e2e/tests/dashboard-navigation.spec.ts` lines 44 to 56 ("navigate project tabs") looks for `sidebar-nav-analytics`, `sidebar-nav-defects` and `sidebar-nav-timeline` inside `Project sections`. They now sit in the local navigation of `Failures` and `Trends`: click `sidebar-nav-failures` or `sidebar-nav-trends` first.
+
+What changed for a spec that finds things by name, role or text:
+
+- Sidebar: groups `Work` (Runs, Projects), `Integrations` (Webhooks), `Administration` (System Monitor, Pending Proposals, Users). The link `API Keys` left the sidebar and stays in the account menu. The account menu lost `Users`. The sidebar is a navigation named `Main`. Links have `aria-current="page"` and no `active` class.
+- Top bar: the home link is named `AllureDeck` (the logo `alt` is empty). The search hint is `⌘K` on a Mac and `Ctrl K` elsewhere.
+- Access: a page above the user's role shows the heading `This page needs the <role> role` with the links `Go to Runs` and `Go to Projects`. There is no redirect any more (`/admin`, `/admin/proposals`, `/settings/users`, `/settings/webhooks`).
+- Loading: the page loader has `role="status"` and the text `Loading page`.
+- Focus: after a navigation to a new path, focus is on the page's `h1`.
+- Project pages: four sections (`Overview`, `Failures`, `Trends`, `Artifacts`), a parent project has `Pipeline Runs` only. On narrow screens a select named `Project section` replaces the tab row. Report, trace, compare, tests and build-defects pages show the project header and a `Back to ...` link.
+- An unknown project shows `Project not found`; a failed request shows `Could not load the project` with `Retry`. There is no toast and no redirect.
+- Projects page: one table; the drill-down into a group and the title `Projects > <group>` are gone; a parent's name is a link to `/projects/<id>` and shows `display_name` when set; the empty search result reads `No projects match "<search>"`; `?group=<id>` only opens that parent.
+- Drag and drop of a project needs a click on `Reorganize` first (administrators only); `Done` ends the mode.
+- The pending-proposals tab bar is a navigation named `Proposal type`.
+
+Browser checks nobody did yet:
+
+- Report and trace viewers under the project header: full width, no double scroll bar, at desktop width and at 375 px.
+- The active sidebar item (blue bar, tonal background, stronger text) in light mode, dark mode, the collapsed sidebar and the mobile drawer.
+- The mobile drawer: a destination closes it and focus returns to the trigger.
+- The top bar with the `AllureDeck` text at 375 px.
+- The search palette: focus after it closes and navigates.
+- A real drag in reorganize mode, and Enter or Space on a control inside a draggable row.
+- 320 px width, 200% zoom, touch target sizes, contrast.
 
 ## Deferred minor findings (for the final review)
 
@@ -56,3 +83,6 @@ Plan: `docs/superpowers/plans/2026-12-03-navigation-and-projects.md`. Branch `de
 - Phase C: the page loader's `role="status"` text is present at insertion, which many screen readers do not announce; `Pagination` always uses the name `pagination`, so two on one page share it.
 - Phase C: `AppSidebar` reads `configResp?.data.mcp_enabled` without guarding `data`; the sidebar group list does not force every `SidebarGroup` to be present; no test fails if an active-state signal is removed.
 - Phase C, not confirmed: `ProfilePage` and `DefectDetail` tests print `act()` warnings; believed to predate the branch.
+- Phase D: the chevron label uses the slug while the row shows `display_name`; a disabled chevron still reads `Collapse <slug>`; children of a parent keep the API order whatever the sort; the search is not trimmed.
+- Phase D: `tree.test.ts` has no case for a `display_name` match, descending sort or input immutability.
+- Phase D, existed before: a draggable row strips `tabIndex`, so a project cannot be moved with the keyboard.
