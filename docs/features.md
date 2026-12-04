@@ -675,7 +675,7 @@ When the [MCP server](operations/mcp-server.md) is enabled (`mcp_enabled`), admi
 
 A group with no item you may open is not shown. **API Keys** is not in the sidebar; it is in the account menu (see Top bar below).
 
-Collapse the sidebar with the toggle button in the header to maximise the main content area. On screens narrower than 1024 pixels the sidebar is a drawer: the toggle opens it, choosing a destination closes it, and focus returns to the toggle.
+Collapse the sidebar with the toggle button in the header to maximise the main content area. On screens narrower than 1024 pixels the sidebar is a drawer: the toggle opens it, choosing a destination closes it and moves focus to the heading of the new page; closing it another way returns focus to the toggle.
 
 ![Navigation drawer on a phone](screenshots/navigation-mobile.png)
 

@@ -7,7 +7,9 @@ import { RecoveryState } from '@/components/app/RecoveryState'
 export function ProjectGuard() {
   const { id } = useParams<{ id: string }>()
   const { project, isLoading, error, refetch } = useProjectFromParam(id)
-  const { pathname, search, hash } = useLocation()
+  const location = useLocation()
+  const { pathname, search, hash } = location
+  const state: unknown = location.state
 
   if (isLoading) {
     return (
@@ -31,7 +33,14 @@ export function ProjectGuard() {
   // read the param as an id, so move to the numeric URL, keeping the tab, query and hash.
   if (id !== String(project.project_id)) {
     const to = pathname.replace(/^\/projects\/[^/]+/, `/projects/${project.project_id}`)
-    return <Navigate replace to={to + search + hash} />
+    // The redirect is no choice of the user: the page heading takes no focus, as on a numeric URL.
+    return (
+      <Navigate
+        replace
+        to={to + search + hash}
+        state={{ ...(typeof state === 'object' ? state : null), keepFocus: true }}
+      />
+    )
   }
 
   return <Outlet />

@@ -107,7 +107,7 @@ test.describe('Responsive layout', () => {
       await expectNoSidewaysScroll(page, run, suiteLabel)
     })
 
-    test('the drawer closes on a destination and gives focus back to its trigger', async ({
+    test('the drawer closes on a destination and moves focus to the page heading', async ({
       authenticatedPage: page,
     }) => {
       const trigger = page.getByRole('button', { name: 'Toggle Sidebar' })
@@ -118,6 +118,21 @@ test.describe('Responsive layout', () => {
       await drawer.getByRole('link', { name: 'Projects', exact: true }).click()
       await expect(drawer).toBeHidden()
       await expect(page).toHaveURL((url) => url.pathname === '/projects')
+      await expect(page.getByRole('heading', { level: 1, name: 'Projects' })).toBeFocused()
+    })
+
+    test('a plain close of the drawer gives focus back to its trigger', async ({
+      authenticatedPage: page,
+    }) => {
+      const trigger = page.getByRole('button', { name: 'Toggle Sidebar' })
+      await trigger.click()
+      const drawer = page.getByRole('dialog')
+      await expect(drawer.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible()
+      const url = page.url()
+
+      await page.keyboard.press('Escape')
+      await expect(drawer).toBeHidden()
+      expect(page.url()).toBe(url)
       await expect(trigger).toBeFocused()
     })
 

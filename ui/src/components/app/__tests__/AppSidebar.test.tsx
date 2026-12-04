@@ -129,18 +129,18 @@ describe('AppSidebar', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
-  // The drawer gives focus back to its trigger; on desktop the page heading takes it.
-  it.each([
-    { mobile: true, keepFocus: 'true' },
-    { mobile: false, keepFocus: 'false' },
-  ])('sets keepFocus to $keepFocus for a destination chosen on mobile=$mobile', async (c) => {
-    if (c.mobile) window.innerWidth = 500
-    const user = userEvent.setup()
-    renderSidebar({ role: 'viewer', mcpEnabled: false })
+  // The page heading takes focus after a destination, in the drawer as on desktop.
+  it.each([true, false])(
+    'leaves keepFocus off for a destination chosen on mobile=%s',
+    async (mobile) => {
+      if (mobile) window.innerWidth = 500
+      const user = userEvent.setup()
+      renderSidebar({ role: 'viewer', mcpEnabled: false })
 
-    if (c.mobile) await user.click(screen.getByRole('button', { name: /toggle sidebar/i }))
-    await user.click(await screen.findByRole('link', { name: 'Projects' }))
+      if (mobile) await user.click(screen.getByRole('button', { name: /toggle sidebar/i }))
+      await user.click(await screen.findByRole('link', { name: 'Projects' }))
 
-    expect(screen.getByTestId('keep-focus')).toHaveTextContent(c.keepFocus)
-  })
+      expect(screen.getByTestId('keep-focus')).toHaveTextContent('false')
+    },
+  )
 })

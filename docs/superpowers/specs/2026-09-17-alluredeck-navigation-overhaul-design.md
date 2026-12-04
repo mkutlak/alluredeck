@@ -323,7 +323,7 @@ Desktop uses the expanded sidebar and horizontal project navigation.
 
 Medium screens can use the collapsed sidebar. Tooltips expose labels for collapsed destinations.
 
-Mobile uses a drawer for global navigation. A destination selection closes the drawer and returns focus to its trigger.
+Mobile uses a drawer for global navigation. A destination selection closes the drawer and moves focus to the heading of the new page. Closing the drawer without a selection returns focus to its trigger.
 
 Mobile replaces the four primary project sections with a labeled section selector. Failures and Trends keep their two-item local navigation.
 
@@ -353,7 +353,7 @@ A skip link moves focus to the main content. Route changes move focus to the pag
 
 Loading, success, and error changes use appropriate live regions. The page loader includes an announced status.
 
-All controls support keyboard use. Focus returns to the opening control after drawers, menus, and dialogs close.
+All controls support keyboard use. Focus returns to the opening control after drawers, menus, and dialogs close, except after a navigation, when it moves to the page heading.
 
 Touch targets have a minimum 44-by-44 CSS pixel area on touch layouts.
 

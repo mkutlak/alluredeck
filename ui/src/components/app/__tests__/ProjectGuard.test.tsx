@@ -25,6 +25,11 @@ function CurrentUrl() {
   return <div data-testid="current-url">{pathname + search + hash}</div>
 }
 
+function LocationState() {
+  const { state } = useLocation()
+  return <div data-testid="location-state">{JSON.stringify(state)}</div>
+}
+
 function renderGuard(path: string) {
   return renderWithProviders(
     <>
@@ -47,6 +52,22 @@ describe('ProjectGuard', () => {
 
     expect(await screen.findByTestId('location')).toHaveTextContent(
       '/projects/7/attachments?status=failed#top',
+    )
+  })
+
+  // The redirect is no navigation by the user: the page heading must not take focus, as on a numeric URL.
+  it('carries keepFocus on the redirect and keeps the state the location had', async () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/projects/:id" element={<ProjectGuard />}>
+          <Route index element={<LocationState />} />
+        </Route>
+      </Routes>,
+      { route: { pathname: '/projects/my-slug', state: { from: 'search' } } },
+    )
+
+    expect(await screen.findByTestId('location-state')).toHaveTextContent(
+      JSON.stringify({ from: 'search', keepFocus: true }),
     )
   })
 

@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Slot } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { PanelLeft } from 'lucide-react'
+import { useLocation } from 'react-router'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -156,6 +157,14 @@ const Sidebar = React.forwardRef<
     ref,
   ) => {
     const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+    const { pathname } = useLocation()
+    const pathnameOnOpen = React.useRef(pathname)
+    const rememberPathname = React.useEffectEvent(() => {
+      pathnameOnOpen.current = pathname
+    })
+    React.useEffect(() => {
+      if (openMobile) rememberPathname()
+    }, [openMobile])
 
     if (collapsible === 'none') {
       return (
@@ -181,6 +190,8 @@ const Sidebar = React.forwardRef<
             // Radix gives focus back to a Sheet trigger; this sheet has none, its button is in the top bar.
             onCloseAutoFocus={(event) => {
               event.preventDefault()
+              // After a navigation useRouteHeadingFocus gives focus to the new page's heading.
+              if (pathname !== pathnameOnOpen.current) return
               document.querySelector<HTMLElement>('[data-sidebar="trigger"]')?.focus()
             }}
             className="bg-sidebar text-sidebar-foreground w-(--sidebar-width) p-0 [&>button]:hidden"

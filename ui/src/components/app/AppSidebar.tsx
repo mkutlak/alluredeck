@@ -30,7 +30,7 @@ export function AppSidebar() {
   const roles = useAuthStore((s) => s.roles)
   const isAdmin = useAuthStore(selectIsAdmin)
   const { pathname } = useLocation()
-  const { openMobile, setOpenMobile } = useSidebar()
+  const { setOpenMobile } = useSidebar()
 
   const { data: configResp } = useQuery({
     queryKey: ['config'],
@@ -71,8 +71,6 @@ export function AppSidebar() {
                       >
                         <Link
                           to={route.pattern}
-                          // The drawer closes and gives focus back to its trigger.
-                          state={openMobile ? { keepFocus: true } : undefined}
                           aria-current={isActive ? 'page' : undefined}
                           onClick={() => setOpenMobile(false)}
                         >
