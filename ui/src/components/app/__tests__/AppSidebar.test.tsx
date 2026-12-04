@@ -1,12 +1,12 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router'
 import { renderWithProviders } from '@/test/render'
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { useAuthStore, type Role } from '@/store/auth'
 import { getConfig } from '@/api/system'
-import type { ConfigData } from '@/types/api'
+import type { ApiResponse, ConfigData } from '@/types/api'
 import { AppSidebar } from '../AppSidebar'
 
 vi.mock('@/api/system')
@@ -67,6 +67,29 @@ describe('AppSidebar', () => {
   it('adds Pending Proposals for an admin when MCP is enabled', async () => {
     renderSidebar({ role: 'admin', mcpEnabled: true })
     expect(await screen.findByRole('link', { name: 'Pending Proposals' })).toBeVisible()
+  })
+
+  it('leaves out Pending Proposals when the config response has no data', async () => {
+    useAuthStore.setState({ roles: ['admin'] })
+    vi.mocked(getConfig).mockResolvedValue({
+      metadata: { message: 'OK' },
+    } as ApiResponse<ConfigData>)
+    renderWithProviders(
+      <SidebarProvider>
+        <AppSidebar />
+      </SidebarProvider>,
+    )
+    await waitFor(() => expect(getConfig).toHaveBeenCalled())
+    // Let the query result reach the sidebar.
+    await act(() => new Promise((resolve) => setTimeout(resolve)))
+
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Runs',
+      'Projects',
+      'Webhooks',
+      'System Monitor',
+      'Users',
+    ])
   })
 
   it('labels only the groups that have items', () => {

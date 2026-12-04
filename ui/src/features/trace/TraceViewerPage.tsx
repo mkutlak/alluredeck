@@ -1,6 +1,6 @@
 import { useLocation, useParams, useSearchParams, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Download, X, Loader2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { env } from '@/lib/env'
@@ -120,16 +120,6 @@ export default function TraceViewerPage() {
             <Download size={14} />
             Download
           </a>
-        </Button>
-
-        {/* Close */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => void navigate(`/projects/${projectId}/attachments`)}
-          title="Close"
-        >
-          <X size={14} />
         </Button>
       </div>
 

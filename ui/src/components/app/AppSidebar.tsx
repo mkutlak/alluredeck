@@ -40,7 +40,7 @@ export function AppSidebar() {
 
   const groups = getSidebarGroups({
     roles,
-    capabilities: { mcpEnabled: configResp?.data.mcp_enabled },
+    capabilities: { mcpEnabled: configResp?.data?.mcp_enabled },
   })
   const activeDestination = getActiveDestination(pathname)
 

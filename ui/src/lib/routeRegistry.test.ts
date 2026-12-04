@@ -323,6 +323,22 @@ describe('route registry', () => {
     expect(matchRoute('/projects/bad%E0%A4%A').params.id).toBe('bad%E0%A4%A')
   })
 
+  it('matches a percent-encoded path the way the router does', () => {
+    expect(matchRoute('/%61dmin').route.id).toBe('systemMonitor')
+    expect(matchRoute('/admin/%70roposals').route.id).toBe('pendingProposals')
+    expect(matchRoute('/settings/%77ebhooks').route.id).toBe('webhooks')
+  })
+
+  it('does not throw on a malformed escape in the path', () => {
+    expect(() => matchRoute('/%E0%A4%A')).not.toThrow()
+    expect(matchRoute('/%E0%A4%A').route.id).toBe('notFound')
+  })
+
+  it('decodes a param once', () => {
+    expect(matchRoute('/projects/a%20b').params.id).toBe('a b')
+    expect(matchRoute('/projects/a%2520b').params.id).toBe('a%20b')
+  })
+
   it('names an unresolved project by its decoded slug and links by the encoded one', () => {
     expect(trail('/projects/caf%C3%A9/defects')).toEqual([
       'Projects -> /projects',

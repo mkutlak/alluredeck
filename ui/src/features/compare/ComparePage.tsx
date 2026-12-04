@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { fetchBuildComparison } from '@/api/reports'
 import { queryKeys } from '@/lib/query-keys'
@@ -11,7 +11,6 @@ import {
   NEUTRAL_BADGE_CLASSES,
 } from '@/lib/status-colors'
 import { StatusBadge } from '@/components/ui/StatusBadge'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -24,8 +23,8 @@ import {
 } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { PageHeader } from '@/components/app/PageHeader'
+import { useRouteMetadata } from '@/components/app/useRouteMetadata'
 import { Segmented } from '@/components/ui/segmented'
-import { useProjectDisplay } from '@/features/projects/useProjectDisplay'
 import type { DiffCategory } from '@/types/api'
 
 type FilterValue = DiffCategory | 'all'
@@ -68,10 +67,9 @@ function DurationDelta({ delta }: { delta: number }) {
 
 export function ComparePage() {
   const { id: projectId } = useParams<{ id: string }>()
-  const displayName = useProjectDisplay(projectId)
+  const { title } = useRouteMetadata()
   const [searchParams] = useSearchParams()
   const [activeFilter, setActiveFilter] = useState<FilterValue>('all')
-  const navigate = useNavigate()
 
   const rawA = searchParams.get('a') ?? ''
   const rawB = searchParams.get('b') ?? ''
@@ -98,9 +96,6 @@ export function ComparePage() {
         <p className="text-muted-foreground text-sm">
           Both <code>a</code> and <code>b</code> query parameters must be positive integers.
         </p>
-        <Button variant="outline" size="sm" onClick={() => void navigate(-1)}>
-          Back to project
-        </Button>
       </div>
     )
   }
@@ -130,7 +125,8 @@ export function ComparePage() {
       <div className="space-y-6">
         {/* Header */}
         <PageHeader
-          title={displayName}
+          as="h2"
+          title={title}
           subtitle={`Build #${buildA} vs Build #${buildB} · ${summary.total} difference${summary.total !== 1 ? 's' : ''}`}
         />
 

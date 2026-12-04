@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { useLocation } from 'react-router'
 
 function keepsFocus(state: unknown): boolean {
@@ -17,13 +17,14 @@ function keepsFocus(state: unknown): boolean {
 export function useRouteHeadingFocus(): void {
   const location = useLocation()
   const { pathname } = location
-  const state: unknown = location.state
   const previousPathname = useRef(pathname)
+  // Read when the pathname changes; a later change of the state alone must not restart the effect.
+  const arrivedWithKeepFocus = useEffectEvent(() => keepsFocus(location.state))
 
   useEffect(() => {
     if (previousPathname.current === pathname) return
     previousPathname.current = pathname
-    if (keepsFocus(state)) return
+    if (arrivedWithKeepFocus()) return
 
     const main = document.getElementById('main-content')
     if (!main) return
@@ -45,5 +46,5 @@ export function useRouteHeadingFocus(): void {
     const observer = new MutationObserver(focusHeading)
     observer.observe(main, { childList: true, subtree: true })
     return () => observer.disconnect()
-  }, [pathname, state])
+  }, [pathname])
 }

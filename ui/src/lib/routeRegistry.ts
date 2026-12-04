@@ -291,10 +291,24 @@ export const ROUTES = {
 
 const matchableRoutes = ROUTE_IDS.filter((id) => id !== 'notFound').map((id) => ROUTES[id])
 
+// The router decodes the path before it matches (react-router's internal decodePath, which is
+// not exported): the role gate must see the same route the router renders for /%61dmin.
+function decodePath(pathname: string): string {
+  try {
+    return pathname
+      .split('/')
+      .map((segment) => decodeURIComponent(segment).replace(/\//g, '%2F'))
+      .join('/')
+  } catch {
+    return pathname
+  }
+}
+
 export function matchRoute(pathname: string): RouteMatch {
+  const decoded = decodePath(pathname)
   for (const routeDefinition of matchableRoutes) {
-    const match = matchPath({ path: routeDefinition.pattern, end: true }, pathname)
-    if (match) return { route: routeDefinition, params: decodeParams(match.params) }
+    const match = matchPath({ path: routeDefinition.pattern, end: true }, decoded)
+    if (match) return { route: routeDefinition, params: match.params }
   }
 
   return { route: ROUTES.notFound, params: {} }
@@ -493,22 +507,6 @@ function currentLabel({ route: routeDefinition, params }: RouteMatch): string {
   if (routeDefinition.id === 'projectReport' && params.reportId) return `Report #${params.reportId}`
   if (routeDefinition.id === 'projectTrace' && params.source) return params.source
   return routeDefinition.breadcrumbLabel
-}
-
-// matchPath returns raw path segments; the router's useParams returns them decoded.
-function decodeParams(
-  params: Readonly<Record<string, string | undefined>>,
-): Record<string, string | undefined> {
-  return Object.fromEntries(Object.entries(params).map(([key, value]) => [key, decodeParam(value)]))
-}
-
-function decodeParam(value: string | undefined): string | undefined {
-  if (value === undefined) return value
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return value
-  }
 }
 
 function runBreadcrumbs(matched: RouteMatch, context: ProjectRouteContext): BreadcrumbDescriptor[] {

@@ -79,8 +79,8 @@ function TestHistoryContent({ projectId, historyId, branch }: TestHistoryContent
       {/* Header */}
       <div className="flex flex-wrap items-start gap-3">
         <div className="flex-1 space-y-1">
-          <h1 className="text-xl font-semibold">Test History</h1>
-          <h2 className="text-muted-foreground font-mono text-sm">{historyId}</h2>
+          <h2 className="text-xl font-semibold">Test History</h2>
+          <p className="text-muted-foreground font-mono text-sm">{historyId}</p>
         </div>
         {branch !== undefined && (
           <Badge variant="outline" className="mt-1">

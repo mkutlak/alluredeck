@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Link, MemoryRouter, Route, Routes } from 'react-router'
+import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router'
 import { useRouteHeadingFocus } from '../useRouteHeadingFocus'
 
 let finishLoading = () => {}
+let navigateTo: ReturnType<typeof useNavigate> = () => Promise.resolve()
 
 // A page whose heading is replaced, in another parent, once its data arrives. With
 // `headingWhileLoading` off it shows no heading until then, as a lazy page does.
@@ -29,6 +30,10 @@ function SwapPage({ headingWhileLoading }: { headingWhileLoading: boolean }) {
 
 function Harness() {
   useRouteHeadingFocus()
+  const navigate = useNavigate()
+  useEffect(() => {
+    navigateTo = navigate
+  }, [navigate])
   return (
     <div id="main-content">
       <Link to="/b">plain</Link>
@@ -79,6 +84,16 @@ describe('useRouteHeadingFocus', () => {
     await userEvent.click(screen.getByRole('link', { name: 'swap' }))
     expect(screen.getByRole('heading', { name: 'Page loading' })).toHaveFocus()
 
+    act(() => finishLoading())
+
+    expect(await screen.findByRole('heading', { name: 'Page loaded' })).toHaveFocus()
+  })
+
+  it('still focuses a late heading after a navigation that changes only the state', async () => {
+    renderHarness()
+    await userEvent.click(screen.getByRole('link', { name: 'late' }))
+
+    act(() => void navigateTo('/late', { state: { reason: 'refresh' } }))
     act(() => finishLoading())
 
     expect(await screen.findByRole('heading', { name: 'Page loaded' })).toHaveFocus()

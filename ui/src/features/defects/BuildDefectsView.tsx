@@ -1,16 +1,13 @@
-import { useParams, Link } from 'react-router'
+import { useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
 import { fetchBuildDefectSummary } from '@/api/defects'
 import { queryKeys } from '@/lib/query-keys'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useProjectDisplay } from '@/features/projects/useProjectDisplay'
 import { DefectList } from './DefectList'
 
 export function BuildDefectsView() {
   const { id: projectId, buildId: buildIdParam } = useParams<{ id: string; buildId: string }>()
-  const displayName = useProjectDisplay(projectId)
   const buildId = Number(buildIdParam)
 
   const { data: summary, isLoading: summaryLoading } = useQuery({
@@ -30,17 +27,7 @@ export function BuildDefectsView() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <Link
-          to={`/projects/${encodeURIComponent(projectId)}/defects`}
-          className="text-muted-foreground hover:text-foreground mb-2 inline-flex items-center gap-1 text-sm"
-        >
-          <ArrowLeft size={14} />
-          Back to project defects
-        </Link>
-        <h1 className="font-mono text-2xl font-semibold">{displayName}</h1>
-        <p className="text-muted-foreground text-sm">Build #{buildId} — Defects</p>
-      </div>
+      <h2 className="font-mono text-2xl font-semibold">Build #{buildId} — Defects</h2>
 
       {summaryLoading ? (
         <div className="flex gap-3">
