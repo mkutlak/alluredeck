@@ -13,7 +13,7 @@ export function FilterBar({ search, filters, end, className }: FilterBarProps) {
     <div className={cn('flex flex-wrap items-center gap-3', className)}>
       {search}
       {filters}
-      {end && <div className="ml-auto flex items-center gap-2">{end}</div>}
+      {end && <div className="ml-auto flex flex-wrap items-center gap-2">{end}</div>}
     </div>
   )
 }

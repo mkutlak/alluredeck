@@ -110,7 +110,7 @@ export function DashboardProjectRow({
                 aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${project.slug}`}
                 aria-expanded={!!isExpanded}
                 disabled={forced}
-                className="text-muted-foreground hover:text-foreground shrink-0 rounded p-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                className="text-muted-foreground hover:text-foreground shrink-0 rounded p-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:-m-3 pointer-coarse:p-3.5"
                 onClick={onToggleExpand}
               >
                 {isExpanded ? (

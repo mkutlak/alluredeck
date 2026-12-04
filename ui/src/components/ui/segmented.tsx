@@ -39,7 +39,10 @@ export function Segmented<T extends string>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className={cn('inline-flex items-center gap-0.5 rounded-md border p-0.5', className)}
+      className={cn(
+        'inline-flex flex-wrap items-center gap-0.5 rounded-md border p-0.5',
+        className,
+      )}
     >
       {options.map((option) => {
         const isActive = option.value === value

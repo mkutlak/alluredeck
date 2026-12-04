@@ -107,8 +107,8 @@ export function RunRow({ run }: RunRowProps) {
         {hasFailures ? (
           <button
             type="button"
-            // -m-1 p-1: a 24px target that still takes the 16px column.
-            className="text-fact hover:text-foreground -m-1 self-center p-1"
+            // -m-1 p-1: a 24px target that still takes the 16px column; -m-3.5 p-3.5: 44px on touch.
+            className="text-fact hover:text-foreground -m-1 self-center p-1 pointer-coarse:-m-3.5 pointer-coarse:p-3.5"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
             aria-controls={expanded ? panelId : undefined}

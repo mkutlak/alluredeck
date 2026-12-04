@@ -54,11 +54,11 @@ export function TopBar() {
   return (
     <header className="bg-background z-50 flex h-12 shrink-0 items-center gap-2 border-b px-4">
       <SidebarTrigger className="-ml-1" />
-      <Separator orientation="vertical" className="h-4" />
+      <Separator orientation="vertical" className="hidden h-4 sm:block" />
 
       <Link to="/" className="flex items-center gap-2 text-sm font-semibold">
         <img src="/favicon.svg" alt="" className="h-5 w-5" />
-        AllureDeck
+        <span className="max-sm:sr-only">AllureDeck</span>
       </Link>
       <div className="flex-1" />
 

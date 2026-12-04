@@ -15,6 +15,8 @@ Branch: `dev-v2`, worktree `.worktrees/dev-v2`. No push, no merge into `main`.
 
 - 2026-12-04: Task 4 (navigation journeys) is done. Its commit is the one titled `test(e2e): cover the navigation journeys for administrator and viewer`. All 7 journeys passed on the first run; no UI defect.
 
+- 2026-12-04: Task 5 (responsive layout and touch sizes) is done. Its commit is the one titled `fix(ui): keep pages inside the viewport and give touch controls a 44 pixel target`. The new spec found real defects at 320 pixels and on touch; all are fixed with classes on the owning components, plus one focus fix. See the Task log.
+
 ## Next
 
 Resumed on 2026-12-04, in the evening.
@@ -24,7 +26,7 @@ Resumed on 2026-12-04, in the evening.
   - Journey 1 now proves the branch filter: a second run on another branch, the exact `branch` value, and the one row of this run.
 - Phase A review (tasks 1 and 2) is done: approved. Nine minor findings wait for the final review; they are in the ledger `.superpowers/sdd/2026-12-04-runs-validation-and-e2e/progress.md`.
 - The stack `alluredeck-e2e` is running (UI on 7474, API on 5050).
-- Next step: task 5.
+- Phase C continues with task 6 (accessibility scan, keyboard and reduced motion).
 
 ## Decisions (Martin, 2026-12-04)
 
@@ -35,14 +37,14 @@ Resumed on 2026-12-04, in the evening.
 ## Open failures
 
 - `e2e/tests/visual-regression.spec.ts`, test `report viewer`: fails on the screenshot (201698 pixels, ratio 0.22, tolerance 0.05). The other four tests of the file pass against the old baselines. Owner: Task 7 (`e2e:update-snapshots`).
-- Carried from Plan 1: nobody looked at the new shell in a browser. Task 4 proved the navigation journeys in Chromium (7 passed). Still open: the responsive and visual checks of Tasks 5 to 7.
+- Carried from Plan 1: nobody looked at the new shell in a browser. Task 4 proved the navigation journeys in Chromium (7 passed). Task 5 proved the layout at 1024, 640 and 320 pixels and the touch sizes (6 passed). Still open: the accessibility and visual checks of Tasks 6 and 7.
 - Docker on this machine (2026-12-04): containers on Docker's bridge network have no DNS, so `docker compose ... up --build` failed at `go mod download` (`lookup storage.googleapis.com on 192.168.15.5:53: ... connection refused`). Martin approved building on the host network through an UNCOMMITTED Compose override, `.superpowers/sdd/2026-12-04-runs-validation-and-e2e/compose-build-hostnet.yml`. It lives in the scratch folder and must never be committed. Start or rebuild all: `docker compose -p alluredeck-e2e -f docker/docker-compose.yml -f .superpowers/sdd/2026-12-04-runs-validation-and-e2e/compose-build-hostnet.yml up --build -d`. Rebuild only the UI: the same command with ` alluredeck-ui` at the end. Any other DNS or network failure in Docker: stop and report.
 
 ## Not checked when the plan was written
 
 - ~~No E2E spec ran.~~ Settled by Task 3: the audit ran the whole suite once (see `E2E audit`).
 - ~~That mise appends task arguments to the end of an inline `run` script.~~ Settled by Task 3 step 2: `mise run e2e:spec -- --list tests/runs-feed.spec.ts` listed the three tests of that file only.
-- That Playwright touch emulation makes `(pointer: coarse)` match. Test 4 of Task 5 asserts it first.
+- ~~That Playwright touch emulation makes `(pointer: coarse)` match.~~ Settled by Task 5: with `hasTouch: true` and `isMobile: true`, `matchMedia('(pointer: coarse)').matches` is true in Chromium. Test 4 asserts it first, and it failed on the sizes, not on this line.
 - How many contrast pairs axe reports. Task 6 stops and asks above ten.
 - ~~That the `h1` of each global page equals its registry title.~~ Settled by Task 1: all eight headings already equalled the registry title, so no test was edited for it.
 
@@ -115,3 +117,27 @@ One entry per task: commits, test evidence, defects found.
 - Fix 2 (journey 1): `beforeAll` makes a second run on branch `e2e/other-<time>`; `afterAll` deletes both runs even if one delete fails. The test compares the decoded `branch` parameter with `run.branch`, and expects one `run-row` that holds the link to this run's page. The row has no test id for its run, so the link `/runs/<groupId>/<pipelineId>` names it.
 - Journey 1 can fail: with the other run's branch in the URL check it failed at `toHaveURL`; with the other run's link in the row check it failed at `toHaveCount(1)` (received 0). Both were restored.
 - Final run: `mise run e2e:spec -- tests/navigation-journeys.spec.ts tests/runs-feed.spec.ts tests/run-page.spec.ts` gave 12 passed (7 + 3 + 2).
+
+### Task 5: responsive layout and touch sizes
+
+- Commit: `fix(ui): keep pages inside the viewport and give touch controls a 44 pixel target` (the SHA is in `git log`). New file `e2e/tests/responsive.spec.ts` (6 tests); 13 files under `ui/src` changed, classes only, plus one focus handler.
+- The spec: `no page scrolls sideways` at 1024 by 768, at 640 by 360 (device scale 2) and at 320 by 568 with touch; the drawer closes and returns focus; the section select replaces the tab row; touch controls are at least 44 by 44. The route `/reports/<id>` of the brief is `/projects/<suiteId>/reports/<id>`.
+- Not in the brief: after the `h1` the sideways check waits for `networkidle` and for no `.animate-pulse` (the skeleton class). The first version measured at the heading, before the data came, and passed on five phone pages that overflow. On `compare` the skeletons were still there at `networkidle`, so both waits are needed.
+- RED: `mise run e2e:spec -- tests/responsive.spec.ts` gave 3 failed, 3 passed.
+  - Test 1 at 1024 and at 640: passed. On the phone it failed at `/projects`: the `h1` was `hidden`, because the three action buttons took the whole row and squeezed the title to nothing. That check is a hard one, so the routes after it were not measured in that run.
+  - Test 2: failed at `toBeFocused`: focus was on the page body, not on `Toggle Sidebar`.
+  - Test 3: passed.
+  - Test 4: `(pointer: coarse)` was true; 24 soft failures. Width by height in pixels: `Toggle Sidebar` 22.8 by 28, `Search` 40 by 32, `Create new` 29.4 by 36, `Toggle theme` 29.4 by 36, `User menu` 29.4 by 36 (the top bar was too wide, so the buttons were squeezed), drawer `Runs` and `Projects` height 32, `Filter by branch` and `Filter by group` height 32, `run-row-toggle` 24 by 24, `Project section` height 36, `Project actions` 36 by 36, `sidebar-nav-defects` and `sidebar-nav-known-issues` height 38, `Expand <group>` 20 by 20, `Reorganize` height 36.
+- Further phone failures of test 1, seen after each fix: `/admin` (the Rows per page select of the pagination in the Jobs card, 77 px too wide), then, once the spec waited for the data: `/projects/<group>`, `/projects/<suite>/defects`, `/attachments`, `/compare` and `/reports/<id>`. At 1024 and 640 no route overflowed.
+- GREEN: `mise run e2e:spec -- tests/responsive.spec.ts tests/navigation-journeys.spec.ts` gave 13 passed (6 + 7), no warnings. `mise run ui:check`: typecheck and lint clean, 180 files, 1156 tests passed. No existing test was edited.
+- Touch sizes, on the shared primitives, `pointer-coarse:` only (no change for a mouse): `button.tsx` base `min-h-11 min-w-11` (so `SidebarTrigger`, `Search`, `Create new`, the theme and user buttons, `Filter by group`, `Project actions`, `Reorganize` follow); `select.tsx` `SelectTrigger` `min-h-11`; `tabs-nav.tsx` tab `flex min-h-11 items-center` (centred, so the label does not sit at the top of a taller tab); `sidebar.tsx` `SidebarMenuButton` `min-h-11`; `RunRow.tsx` toggle `-m-3.5 p-3.5` (the 16 px column holds). `SidebarTrigger` needed no class of its own: the base class already wins over its `h-7 w-7`.
+- Touch size not in the brief: the group chevron in `DashboardProjectRow.tsx` (`Expand <group>`, 20 by 20) gets `-m-3 p-3.5`, the same way as the run row toggle. Test 4 lists it.
+- Sideways scroll, classes on the owner, each only where it overflowed; none applies above the `sm` breakpoint (640) except `flex-wrap` on a row that already fits:
+  - `PageHeader.tsx`: the row wraps below `sm` and the actions may shrink and wrap (`max-sm:flex-wrap`, `flex-wrap`, `sm:shrink-0`). This fixed the squeezed `h1` of `/projects` and the same risk on every page with actions.
+  - `TopBar.tsx`: below `sm` the `AllureDeck` word is `sr-only` (the link keeps its name) and the vertical separator is hidden, as the brief says for secondary text. With 44 pixel buttons the bar needs 293 of 288 pixels otherwise.
+  - `ReportPagination.tsx` (`/admin` Jobs card, project overview): wraps below `sm`.
+  - `FilterBar.tsx` (the `end` group: `/defects`, `/attachments`): `flex-wrap`.
+  - `segmented.tsx` (`/compare`, report toolbar, run failures): `flex-wrap`.
+  - `ReportViewerPage.tsx` toolbar and `PipelineRunCard.tsx` header button (the group page): `max-sm:flex-wrap`. The branch wraps at its hyphens, in full; no `truncate` was needed.
+- UI defects found: (1) The drawer did not give focus back to `Toggle Sidebar`. Radix returns focus only to a `Sheet` trigger, and this sheet has none, because its button is in the top bar. `sidebar.tsx` now sets `onCloseAutoFocus` on the mobile `SheetContent`: it prevents the default and focuses `[data-sidebar="trigger"]`. The unit test of `AppSidebar` pinned only the `keepFocus` state, so Plan 1 passed with this gap. (2) The top bar at 320 pixels was too wide and squeezed its icon buttons to 22 to 29 pixels. (3) The page header squeezed its title to zero width when the actions did not fit. (4) Six pages scrolled sideways on a phone, see above.
+- Scope calls, not in the brief (Martin can widen them): the buttons of `Segmented` (28 to 32 px), `SidebarMenuSubButton`, and the collapsed icon sidebar on a touch desktop are not enlarged. `Button` `variant="link"` also gets the 44 pixel minimum on touch, because the brief puts it on the base class. The `/admin` check only has something to catch when the stack holds more than one page of jobs (it does now).

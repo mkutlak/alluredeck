@@ -44,7 +44,7 @@ export function PipelineRunCard({ run }: PipelineRunCardProps) {
     <Card>
       <CardHeader className="p-4 pb-2">
         <button
-          className="flex w-full items-center gap-2 text-left"
+          className="flex w-full items-center gap-2 text-left max-sm:flex-wrap"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
         >

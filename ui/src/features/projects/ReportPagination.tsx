@@ -27,7 +27,7 @@ export function ReportPagination({
   onPerPageChange,
 }: ReportPaginationProps) {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-between max-sm:flex-wrap max-sm:gap-y-2">
       <Pagination>
         <PaginationContent>
           <PaginationItem>

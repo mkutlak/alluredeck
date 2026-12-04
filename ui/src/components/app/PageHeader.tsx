@@ -28,14 +28,14 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <header className="space-y-2">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-x-4 gap-y-2 max-sm:flex-wrap">
         <div className="min-w-0">
           <Heading className={cn('text-2xl font-semibold', titleVariant !== 'sans' && 'font-mono')}>
             {title}
           </Heading>
           {subtitle && <p className="text-muted-foreground text-sm">{subtitle}</p>}
         </div>
-        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-center gap-2 sm:shrink-0">{actions}</div>}
       </div>
       {meta}
       {toolbar}
