@@ -21,17 +21,14 @@ Branch: `dev-v2`, worktree `.worktrees/dev-v2`. No push, no merge into `main`.
 
 - 2026-12-04: Task 7 (baselines, screenshots and docs) is done in two commits: `test(e2e): renew the visual baselines for the new shell` and `docs: refresh screenshots and navigation docs`. The whole suite passes (46), the 30 documentation captures pass (27 images changed, 3 new), and the docs text is in line with the product. See the Task log.
 
+- 2026-12-04: Task 8 (gate, review and handoff) is done. The gates pass, the whole-branch review says ready to merge (no Critical, no Important finding), and every acceptance criterion has evidence (see `Acceptance criteria`). Both plans are complete. `dev-v2` waits for Martin's merge.
+
 ## Next
 
-- Task 8: the acceptance walk, the records and the handover. No stack is running (`alluredeck-e2e` and `alluredeck-docs` are removed; ports 7474 and 5050 are free).
-
-Resumed on 2026-12-04, in the evening.
-
-- Phase B review (tasks 3 and 4, range `ea25db1..30efe0e`) is done. Two fixes are applied, see `Phase B fixes` in the Task log:
-  - `createRun` now deletes its group and suite when it fails, and `deleteRun` deletes the group even when the suite delete throws.
-  - Journey 1 now proves the branch filter: a second run on another branch, the exact `branch` value, and the one row of this run.
-- Phase A review (tasks 1 and 2) is done: approved. Nine minor findings wait for the final review; they are in the ledger `.superpowers/sdd/2026-12-04-runs-validation-and-e2e/progress.md`.
-- DESIGN.md (untracked, main checkout) still holds the old light values of `primary`, `muted-foreground` and `card`; Martin updates it, see Task 6.
+- Martin merges `dev-v2` into `main` (one merge; a push to `main` releases). No agent merges or pushes.
+- Before or after the merge, Martin decides the points under `Decisions waiting for Martin`.
+- No stack is running (`alluredeck-e2e` and `alluredeck-docs` are removed; ports 7474 and 5050 are free).
+- The scratch folder `.superpowers/sdd/2026-12-04-runs-validation-and-e2e/` (git-ignored) still holds the Compose override and the hand-run screenshot script. Both are needed on this machine until Docker's bridge network has DNS again.
 
 ## Decisions (Martin, 2026-12-04)
 
@@ -46,8 +43,58 @@ Resumed on 2026-12-04, in the evening.
   - `text-primary` text on a card is 4.46:1 (card 93%), a little under 4.5. No scanned page has it. One more step of `--primary` (51%) gives 4.6.
   - A sharded failing suite chip (`RunSuiteChip`, "across N shards") still has a name that does not contain its visible text (WCAG 2.5.3). The scan data has no sharded run. The unsharded chip is fixed.
   - Status badges (`STATUS_BADGE_CLASSES`) put the status colour on its own 15% tint; by the note in `RunSuiteChip` the red one is 3.75:1 by day. No scanned page shows one.
-- Carried from Plan 1: nobody looked at the new shell in a browser. Task 4 proved the navigation journeys in Chromium (7 passed). Task 5 proved the layout at 1024, 640 and 320 pixels and the touch sizes (6 passed). Still open: the accessibility and visual checks of Tasks 6 and 7.
+- Settled: "nobody looked at the new shell in a browser" (carried from Plan 1). Tasks 4 to 7 ran it in Chromium: 46 of 46 E2E tests, 30 of 30 documentation captures.
+- The new specs (`navigation-journeys`, `responsive`, `accessibility`) do not run in CI: `.github/workflows/ci-e2e.yml` (lines 49 to 53) lists three specs by name. The plan did not ask for a CI change.
+- Seen in the screenshots, not fixed:
+  - The heading shows a focus ring in 10 documentation images and 2 baselines (`project-overview`, `analytics`). Cause: the captures open a project by its slug, `ProjectGuard` redirects to the numeric id, the path changes, and `useRouteHeadingFocus` focuses the `h1`; with no pointer input since the load the browser draws the ring. A user sees it after a slug address or a keyboard navigation, not after a mouse click.
+  - The Projects page says `3 projects` above six rows when a group is expanded: it counts the top-level entries.
 - Docker on this machine (2026-12-04): containers on Docker's bridge network have no DNS, so `docker compose ... up --build` failed at `go mod download` (`lookup storage.googleapis.com on 192.168.15.5:53: ... connection refused`). Martin approved building on the host network through an UNCOMMITTED Compose override, `.superpowers/sdd/2026-12-04-runs-validation-and-e2e/compose-build-hostnet.yml`. It lives in the scratch folder and must never be committed. Start or rebuild all: `docker compose -p alluredeck-e2e -f docker/docker-compose.yml -f .superpowers/sdd/2026-12-04-runs-validation-and-e2e/compose-build-hostnet.yml up --build -d`. Rebuild only the UI: the same command with ` alluredeck-ui` at the end. Any other DNS or network failure in Docker: stop and report.
+
+## Acceptance criteria
+
+Walked on 2026-12-04 at `7b828b9`. E2E evidence is from `mise run e2e:test` (46 of 46 passed, Task 7); unit evidence from `mise run ui:check` (180 files, 1160 tests, Task 8).
+
+| Criterion | Evidence | Met |
+|-----------|----------|-----|
+| Runs at `/`, title Pipeline runs | `runs-feed.spec.ts` `"/" shows the Pipeline runs heading and runs-feed root`; `RunsFeedPage.test.tsx` `names the page Pipeline runs and says what the feed shows` | yes |
+| Projects active on all project routes; one active destination | `routeRegistry.test.ts` `keeps Projects active throughout project routes without overlapping global destinations` and `matches the run page and keeps Runs active`; journey 5 | yes |
+| Every route has a correct title | Task 1 (the registry is the source of each `h1` and document title); the `h1` assertions of journeys 5 to 7 | yes |
+| Breadcrumbs for two or more items, none for one; no label links elsewhere | the `BreadcrumbBar` and registry tests of Plan 1; journeys 2 and 5 | yes |
+| Personal destinations only in the account menu; Administration only for administrators | journey 5 (three account menu items, every sidebar page) and journey 6 (the viewer sees no restricted destination and gets the role page by URL) | yes |
+| Project context on every project route, with a return path | journey 3 (`a report opens under the project header and returns to the overview`) and journey 4 (bookmarked contextual pages) | yes |
+| Four sections; current URLs valid | `dashboard-navigation.spec.ts` `move between the four project sections and keep the project header`; journey 4 (slug bookmark) | yes |
+| No disclosure on a passing run; failing suites before a click | `RunRow.test.tsx` `gives a $name run no expand toggle` (passing, all-skipped), `summarises the run as $summary with chips $chips`, `is collapsed without fetching failures until toggled open, and toggles closed`; journey 1 | yes |
+| No sideways scroll on desktop and mobile | `responsive.spec.ts` `no page scrolls sideways` at 1024 by 768, 640 by 360 and 320 by 568 | yes, for the routes the spec lists (it omits `/tests`, `/trace/:source`, `/builds/:id/defects`, `/admin/proposals`) |
+| Keyboard reaches every navigation control | `accessibility.spec.ts` `keyboard: skip link, heading focus and collapsed sidebar` and `the search palette opens a project and moves focus to its heading` | yes |
+| UI gate and navigation E2E pass | `mise run ui:check` exit 0 (coverage 78.27 / 77.78 / 72.52 / 79.56; floors 66 / 65 / 62 / 67), `mise run ui:build` exit 0; `mise run e2e:test` 46 of 46 | yes |
+| Screenshots match the navigation model | 30 of 30 captures (Task 7 step 4); every image opened by the implementer, five by the controller (`runs-feed`, `dashboard`, and the three mobile images) | yes |
+
+Partly met, outside the table: the plan's sentence on 44 pixel touch targets holds for the controls that `responsive.spec.ts` measures. `Segmented`, `SidebarMenuSubButton`, the collapsed icon sidebar, `Input` (36 px), `Checkbox` (16 px) and inline links are not enlarged.
+
+## Decisions waiting for Martin
+
+None blocks the merge. Each names what a change would cost. A change in `ui/` needs a fresh isolated stack, `mise run e2e:test`, and most likely new baselines and screenshots.
+
+1. Drawer focus on a phone. After a destination is chosen, focus goes to `Toggle Sidebar`, as the spec says (line 326). A screen reader then does not announce the new page. The other choice: the heading after a navigation, the trigger only after a plain close (`sidebar.tsx`, test 2 of `responsive.spec.ts`, the spec line).
+2. The heading focus ring after a slug address (see `Open failures`). Choices: leave it; let the documentation captures use the numeric id; or let the redirect of `ProjectGuard` carry `keepFocus`.
+3. Light theme colours. `--muted-foreground` went from 59% to 44% and now sits 3 points from `--fact` (41%). Still under 4.5:1: `text-primary` on a card (4.46; `--primary` 51% gives 4.59), muted text on `--muted` (3.60), on `--accent` (3.03) and on the sidebar (4.19), status badges (about 3.75). None is a regression: `main` had 2.8:1 for muted text. `DESIGN.md` (untracked, main checkout) holds the old values.
+4. Touch scope: the controls listed under `Acceptance criteria` are not enlarged. `Button` `variant="link"` now gets 44 px on touch; no such button exists today.
+5. `e2e/tests/run-page.spec.ts` keeps its own `setupRun` and `cleanupRun`, 25 lines that `createRun` and `deleteRun` of `e2e/fixtures/run.ts` repeat. Using the fixture edits an existing test, which needs Martin's permission.
+6. `.claude/rules/e2e-tests.md` lists the old sidebar test ids. It is agent configuration, so it was left alone.
+7. CI: add the three new specs to the allowlist of `ci-e2e.yml`, or not.
+8. The runs error state says "Your filters are kept", and `Retry` keeps them, but its link `Go to Runs` drops `branch` and `page`.
+
+## Parked minor findings
+
+From the phase reviews and the whole-branch review. None makes a check fail.
+
+- Registry: `routeRegistry.ts:486` has the literal `'Projects'`; `RunPage.tsx:76` says `Back to Runs` while `ReturnLink` says `Back to Pipeline runs`; `RecoveryState.tsx:28,31` holds literals; the order of `ROUTE_IDS` (line 5) sets the order of tabs and account menu items and has no comment; an always-true breadcrumb guard; `getSectionRoutes(section)[0] ?? ROUTES.projectIndex` twice; `ROUTE_TEST_IDS[route.id] ?? ''` fails silently for a new route; `projectRoutePath` replaces with a string, so `$&` in an id would be read as a pattern; no direct assertion on `contextual`.
+- Runs page: `role="alert"` is tied to `onRetry`, so `ProjectGuard` gets it too; a test title in `RunsFeedPageA11y.test.tsx:96` still says `Runs`; `RunRow` has no test id that names its run, so journey 1 uses a CSS locator on the row's link; the `-m-3.5` hit area of the row toggle may overlap the second line when the row stacks.
+- E2E fixtures: `auth.ts` lets a test ask for both `authenticatedPage` and `viewerPage`; `run.ts` never removes its temporary archive, loses the suite error when both deletes throw, and a hook timeout skips the cleanup of `createRun`; `settled.ts` waits on `networkidle` and on the Tailwind class `.animate-pulse`; with `workers: 2` (only when `CI` is set) the empty-state test of `runs-feed` races a spec that creates a run.
+- E2E specs: journey 4 opens the compare bookmark twice; the `test.step` loops of journeys 5 to 7 stop at the first failing destination; the `/admin` sideways check only sees the pagination when there is more than one page of jobs; the axe scan covers 8 pages (not Failures, Trends, Webhooks, Users, the run page, the test history).
+- Accessibility details: the name `Search Ctrl K` announces a shortcut on a phone; the sharded suite chip's name lacks its visible text (WCAG 2.5.3); Safari and Firefox on macOS do not focus a clicked button, so the search palette cannot return focus there; `sidebar.tsx` finds the trigger with a global `document.querySelector`; `--popover` and the orange badge ink changed without a failing pair in the scan.
+- Unit tests: `SearchCommand.test.tsx` uses a fixed 50 ms wait; the new `GroupFilter` assertion sits inside an existing `it.each`.
+- Existing unit tests edited in Task 6, because the accessible names they assert changed by design: `TopBar.test.tsx` (2 cases), `GroupFilter.test.tsx` (3 cases extended).
 
 ## Not checked when the plan was written
 
@@ -216,3 +263,14 @@ One entry per task: commits, test evidence, defects found.
 - Docs files edited: `README.md` (lines 19 and 25), `docs/features.md` (API Keys, Runs Feed, Projects Page, Project Hierarchy & Grouping, Project Overview, Analytics, Known Issues, Defects, Timeline, Attachments, Test History, Build Comparison, Pipeline Runs, Trace Viewer, Project Actions Menu, Navigation & UI, Branch management; the three mobile images), `docs/defects.md`, `docs/user-management.md`, `e2e/README.md` (specs and fixtures list, `@axe-core/playwright` 4.14.1, `update-snapshots=all`, `Pipeline runs`, the 390 by 844 captures). `CHANGELOG.md` and `.claude/rules/e2e-tests.md` are not edited.
 - Seen in the images, not fixed (not in the brief): (1) the heading focus ring shows around the project name in 10 images and in 2 baselines (`project-overview`, `analytics`), because the captures open each page by address with no click; (2) the Defects page shows `Defect trends coming soon`, while `docs/features.md` and `docs/defects.md` (line 94) still describe a build trend chart, and this was true before the branch; (3) the Projects page says `3 projects` above six rows (it counts the top-level entries).
 - UI defects found: none. No `ui/` file changed.
+
+### Task 8: gate, review and handoff
+
+- Step 1: `git fetch origin`; `origin/main` has 0 commits that `dev-v2` lacks. Nothing merged.
+- Step 2, on `54a188c`: `mise run ui:check` exit 0 (180 files, 1160 tests; coverage statements 78.27, branches 77.78, functions 72.52, lines 79.56; floors 66, 65, 62, 67). `mise run ui:build` exit 0. `git diff --stat origin/main...dev-v2 -- api charts`: no output. The commits after `54a188c` change only docs, images and `e2e/docs/screenshots.spec.ts`.
+- Step 3: see `Acceptance criteria`.
+- Step 4: one whole-branch review (sonnet `code-reviewer`). It read the code of Plan 2 in full (`1bf6017..54a188c`, paths `ui`, `e2e`, `mise.toml`) and the stat of the whole branch; the code up to `1bf6017` had its own whole-branch review in Plan 1. Result: ready to merge, no Critical, no Important, five new minor findings (in `Parked minor findings` and `Open failures`). No fix wave. The review ran before the screenshots; the controller read the docs commit itself and checked its claims against the code.
+- A check the reviewer asked for: with `RunsFeedPage.tsx` weakened to plain `isError`, the test `keeps the rows on screen when a later refresh of the feed fails` fails (1 failed, 9 passed), so it is a real guard. The line was restored.
+- After the review: `7b828b9` docs: refresh screenshots and navigation docs; `2d83aa7` docs: say that the defect trend chart is a placeholder (two lines; the page shows `Defect trends coming soon`, on `main` too).
+- Step 5: this file, `TRACKER.md` in the outer workspace, and the memory note are updated.
+- Not done: no push, no merge.
