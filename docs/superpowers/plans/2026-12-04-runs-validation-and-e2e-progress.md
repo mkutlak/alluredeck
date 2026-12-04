@@ -30,7 +30,7 @@ Branch: `dev-v2`, worktree `.worktrees/dev-v2`. No push, no merge into `main`.
 - Martin merges `dev-v2` into `main` (one merge; a push to `main` releases). No agent merges or pushes.
 - Before or after the merge, Martin decides the points under `Decisions waiting for Martin`.
 - No stack is running (`alluredeck-e2e` and `alluredeck-docs` are removed; ports 7474 and 5050 are free).
-- The scratch folder `.superpowers/sdd/2026-12-04-runs-validation-and-e2e/` (git-ignored) still holds the Compose override and the hand-run screenshot script. Both are needed on this machine until Docker's bridge network has DNS again.
+- The scratch folder `.superpowers/sdd/2026-12-04-runs-validation-and-e2e/` (git-ignored) holds the ledger, briefs, reports and the two files for the DNS fault. Nothing in it is needed any more; it can be deleted.
 
 ## Decisions (Martin, 2026-12-04)
 
@@ -40,7 +40,7 @@ Branch: `dev-v2`, worktree `.worktrees/dev-v2`. No push, no merge into `main`.
 
 ## Open failures
 
-- Task 7 step 4: the screenshots were taken with a hand-run copy of the task `docs:screenshots` (`.superpowers/sdd/2026-12-04-runs-validation-and-e2e/docs-screenshots-hostnet.sh`, uncommitted), because `mise run docs:screenshots` builds on the bridge network and fails on the Docker DNS fault (`getaddrinfo EAI_AGAIN registry.npmjs.org`, `Dockerfile.api` line 6; a prebuilt host-network image does not help, because BuildKit puts the network mode in the cache key). Approved by Martin on 2026-12-04. The next refresh of the screenshots on this machine needs the same copy.
+- Settled on 2026-12-04, late evening: Docker's bridge network has DNS again (Martin fixed his Pi-hole). `mise run docs:screenshots` ran unchanged and passed (30 of 30 captures, exit 0); the committed screenshots are from that run (`de79e9f`). During the day, containers on the bridge network had no DNS (`getaddrinfo EAI_AGAIN registry.npmjs.org`), so every image build of this plan ran on the host network through an uncommitted Compose override, and Task 7 and Task 9 took the screenshots with a hand-run copy of the task; Martin had approved both. Neither file is needed any more.
 - Task 6 left three known gaps outside its page list (the brief fixes the list; none is a failure of the spec):
   - `text-primary` text on a card is 4.46:1 (card 93%), a little under 4.5. No scanned page has it. One more step of `--primary` (51%) gives 4.6.
   - A sharded failing suite chip (`RunSuiteChip`, "across N shards") still has a name that does not contain its visible text (WCAG 2.5.3). The scan data has no sharded run. The unsharded chip is fixed.
@@ -67,7 +67,7 @@ Walked on 2026-12-04 at `7b828b9`, and the gates run again at `1dbea4b` after Ta
 | No sideways scroll on desktop and mobile | `responsive.spec.ts` `no page scrolls sideways` at 1024 by 768, 640 by 360 and 320 by 568 | yes, for the routes the spec lists (it omits `/tests`, `/trace/:source`, `/builds/:id/defects`, `/admin/proposals`) |
 | Keyboard reaches every navigation control | `accessibility.spec.ts` `keyboard: skip link, heading focus and collapsed sidebar` and `the search palette opens a project and moves focus to its heading` | yes |
 | UI gate and navigation E2E pass | `mise run ui:check` exit 0 (coverage 78.27 / 77.78 / 72.52 / 79.56; floors 66 / 65 / 62 / 67), `mise run ui:build` exit 0; `mise run e2e:test` 49 of 49; all at `1dbea4b` | yes |
-| Screenshots match the navigation model | 30 of 30 captures, retaken after Task 9 (`cd5a1ee`); in Task 7 the implementer opened every image; the controller opened `runs-feed`, `dashboard`, the three mobile images, and after the retake `project-overview`, `project-overview-mobile` and `defects-list` | yes |
+| Screenshots match the navigation model | 30 of 30 captures with `mise run docs:screenshots` itself, after the DNS fix (`de79e9f`; earlier `cd5a1ee`, hand-run copy); in Task 7 the implementer opened every image; the controller opened `runs-feed`, `dashboard`, the three mobile images, and after the retake `project-overview`, `project-overview-mobile` and `defects-list` | yes |
 
 Partly met, outside the table: the plan's sentence on 44 pixel touch targets holds for the controls that `responsive.spec.ts` measures. `Segmented`, `SidebarMenuSubButton`, the collapsed icon sidebar, `Input` (36 px), `Checkbox` (16 px) and inline links are not enlarged.
 
@@ -293,3 +293,4 @@ Martin chose them in a question dialog on 2026-12-04. BASE `c7f1c95`.
 - `1dbea4b` fix(ui): read the address bar when the drawer closes, so a fast close cannot give focus to the trigger. Two new tests in `responsive.spec.ts` (a page that is already loaded; the same with reduced motion) failed 9 of 10 runs before the fix: on a cached page the trigger got the focus on every normal run. After the fix 10 of 10. The drawer now compares `window.location.pathname` at open and at close; `sidebar.tsx` no longer imports the router.
 - Test evidence: RED first for each change (drawer test `1 failed, 1 passed`; `ProjectGuard` `1 failed | 5 passed`; runs error state `1 failed | 10 passed`). Final: `mise run e2e:test` 49 of 49; `mise run ui:check` exit 0 (180 files, 1162 tests; coverage 78.27 / 77.78 / 72.52 / 79.56, unchanged because `src/components/**` is outside the coverage scope); `mise run ui:build` exit 0; `git diff --stat origin/main...dev-v2 -- api charts`: no output. Stack removed; ports free.
 - Not done: no push, no merge.
+- Late evening: Martin fixed the DNS fault. `mise run docs:screenshots` ran unchanged: 30 passed (59.4 s), exit 0, its stack removed, ports free. 25 images changed (times and dates only; the controller opened `analytics-trends` and `runs-feed-mobile`). Commit `de79e9f` docs: retake the screenshots with the screenshot task.
