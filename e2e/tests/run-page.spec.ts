@@ -1,54 +1,15 @@
-import * as os from 'node:os'
-import * as path from 'node:path'
 import { test, expect } from '../fixtures/auth'
-import { AllureDeckClient } from '../fixtures/alluredeck-client'
-import { USERNAME, PASSWORD } from '../fixtures/credentials'
-
-// A group with one suite whose build carries CI metadata, so it forms a pipeline run.
-interface RunScenario {
-  groupId: number
-  suiteId: number
-  pipelineId: string
-}
-
-async function setupRun(): Promise<RunScenario> {
-  const client = new AllureDeckClient()
-  await client.login(USERNAME, PASSWORD)
-
-  const stamp = Date.now()
-  const group = await client.createProject(`e2e-run-group-${stamp}`)
-  const suite = await client.createProject(`e2e-run-suite-${stamp}`, group.project_id)
-  const pipelineId = String(stamp)
-
-  const tarGz = path.join(os.tmpdir(), `e2e-run-suite-${stamp}.tar.gz`)
-  AllureDeckClient.tarGzDirectory(path.join(process.cwd(), 'fixtures', 'sample-results'), tarGz)
-  const latestBefore = await client.getLatestReportId(String(suite.project_id))
-  await client.uploadAllureResults(String(suite.project_id), tarGz, {
-    ci_branch: 'feature/run-page-deep-link',
-    ci_commit_sha: 'abcdef0123456789abcdef0123456789abcdef01',
-    ci_pipeline_id: pipelineId,
-  })
-  await client.waitForNewReport(String(suite.project_id), latestBefore)
-
-  return { groupId: group.project_id, suiteId: suite.project_id, pipelineId }
-}
-
-async function cleanupRun(scenario: RunScenario): Promise<void> {
-  const client = new AllureDeckClient()
-  await client.login(USERNAME, PASSWORD)
-  await client.deleteProject(String(scenario.suiteId))
-  await client.deleteProject(String(scenario.groupId))
-}
+import { createRun, deleteRun, type RunScenario } from '../fixtures/run'
 
 test.describe('Run page', () => {
   let scenario: RunScenario
 
   test.beforeAll(async () => {
-    scenario = await setupRun()
+    scenario = await createRun({ results: 'sample-results', branch: 'feature/run-page-deep-link' })
   })
 
   test.afterAll(async () => {
-    if (scenario) await cleanupRun(scenario)
+    if (scenario) await deleteRun(scenario)
   })
 
   test('a #suite- deep link lands on the run with that suite shown and focused', async ({
