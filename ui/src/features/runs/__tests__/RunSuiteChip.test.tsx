@@ -52,6 +52,13 @@ describe('RunSuiteChip', () => {
     expect(screen.getByText('○')).toHaveClass('text-[#5c5f77]')
   })
 
+  // axe and some assistive technology join inline items without a space, so the count read
+  // as part of the name ("api-cloud4") and the name "api-cloud: 4 failed" did not contain it.
+  it('keeps a space between the suite name and its failed count', () => {
+    renderWithProviders(<RunSuiteChip suite={makeSuite({ failed: 4, status: 'degraded' })} />)
+    expect(screen.getByTestId('run-suite-chip')).toHaveTextContent('api-cloud 4')
+  })
+
   it.each([4, 0])('shows a failed-count badge only for failures > 0 (%i)', (failed) => {
     renderWithProviders(<RunSuiteChip suite={makeSuite({ failed, status: 'degraded' })} />)
     expect(screen.queryByText(String(failed)) !== null).toBe(failed > 0)

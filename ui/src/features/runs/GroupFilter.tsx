@@ -32,7 +32,13 @@ export function GroupFilter() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5" aria-label="Filter by group">
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          // The name holds the visible label (WCAG 2.5.3).
+          aria-label={`Filter by group: ${label}`}
+        >
           <Layers size={14} />
           {label}
           <ChevronDown size={14} />

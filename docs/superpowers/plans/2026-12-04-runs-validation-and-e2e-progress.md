@@ -17,6 +17,8 @@ Branch: `dev-v2`, worktree `.worktrees/dev-v2`. No push, no merge into `main`.
 
 - 2026-12-04: Task 5 (responsive layout and touch sizes) is done. Its commit is the one titled `fix(ui): keep pages inside the viewport and give touch controls a 44 pixel target`. The new spec found real defects at 320 pixels and on touch; all are fixed with classes on the owning components, plus one focus fix. See the Task log.
 
+- 2026-12-04: Task 6 (accessibility scan, keyboard and reduced motion) is done. Its commit is the one titled `fix(ui): honour reduced motion and meet AA contrast, with an axe scan in both themes`. The scan found 7 failing colour pairs (light theme only), 3 kinds of name defect and one lost focus; all are fixed. See the Task log.
+
 ## Next
 
 Resumed on 2026-12-04, in the evening.
@@ -26,7 +28,8 @@ Resumed on 2026-12-04, in the evening.
   - Journey 1 now proves the branch filter: a second run on another branch, the exact `branch` value, and the one row of this run.
 - Phase A review (tasks 1 and 2) is done: approved. Nine minor findings wait for the final review; they are in the ledger `.superpowers/sdd/2026-12-04-runs-validation-and-e2e/progress.md`.
 - The stack `alluredeck-e2e` is running (UI on 7474, API on 5050).
-- Phase C continues with task 6 (accessibility scan, keyboard and reduced motion).
+- Phase C review of tasks 5 and 6 comes next, then task 7 (baselines and the full run). Task 7 also has to renew the baselines for the colour changes of task 6.
+- DESIGN.md (untracked, main checkout) still holds the old light values of `primary`, `muted-foreground` and `card`; Martin updates it, see Task 6.
 
 ## Decisions (Martin, 2026-12-04)
 
@@ -37,6 +40,10 @@ Resumed on 2026-12-04, in the evening.
 ## Open failures
 
 - `e2e/tests/visual-regression.spec.ts`, test `report viewer`: fails on the screenshot (201698 pixels, ratio 0.22, tolerance 0.05). The other four tests of the file pass against the old baselines. Owner: Task 7 (`e2e:update-snapshots`).
+- Task 6 left three known gaps outside its page list (the brief fixes the list; none is a failure of the spec):
+  - `text-primary` text on a card is 4.46:1 (card 93%), a little under 4.5. No scanned page has it. One more step of `--primary` (51%) gives 4.6.
+  - A sharded failing suite chip (`RunSuiteChip`, "across N shards") still has a name that does not contain its visible text (WCAG 2.5.3). The scan data has no sharded run. The unsharded chip is fixed.
+  - Status badges (`STATUS_BADGE_CLASSES`) put the status colour on its own 15% tint; by the note in `RunSuiteChip` the red one is 3.75:1 by day. No scanned page shows one.
 - Carried from Plan 1: nobody looked at the new shell in a browser. Task 4 proved the navigation journeys in Chromium (7 passed). Task 5 proved the layout at 1024, 640 and 320 pixels and the touch sizes (6 passed). Still open: the accessibility and visual checks of Tasks 6 and 7.
 - Docker on this machine (2026-12-04): containers on Docker's bridge network have no DNS, so `docker compose ... up --build` failed at `go mod download` (`lookup storage.googleapis.com on 192.168.15.5:53: ... connection refused`). Martin approved building on the host network through an UNCOMMITTED Compose override, `.superpowers/sdd/2026-12-04-runs-validation-and-e2e/compose-build-hostnet.yml`. It lives in the scratch folder and must never be committed. Start or rebuild all: `docker compose -p alluredeck-e2e -f docker/docker-compose.yml -f .superpowers/sdd/2026-12-04-runs-validation-and-e2e/compose-build-hostnet.yml up --build -d`. Rebuild only the UI: the same command with ` alluredeck-ui` at the end. Any other DNS or network failure in Docker: stop and report.
 
@@ -45,7 +52,7 @@ Resumed on 2026-12-04, in the evening.
 - ~~No E2E spec ran.~~ Settled by Task 3: the audit ran the whole suite once (see `E2E audit`).
 - ~~That mise appends task arguments to the end of an inline `run` script.~~ Settled by Task 3 step 2: `mise run e2e:spec -- --list tests/runs-feed.spec.ts` listed the three tests of that file only.
 - ~~That Playwright touch emulation makes `(pointer: coarse)` match.~~ Settled by Task 5: with `hasTouch: true` and `isMobile: true`, `matchMedia('(pointer: coarse)').matches` is true in Chromium. Test 4 asserts it first, and it failed on the sizes, not on this line.
-- How many contrast pairs axe reports. Task 6 stops and asks above ten.
+- ~~How many contrast pairs axe reports. Task 6 stops and asks above ten.~~ Settled by Task 6: 7 distinct failing pairs, all in the light theme, so no stop.
 - ~~That the `h1` of each global page equals its registry title.~~ Settled by Task 1: all eight headings already equalled the registry title, so no test was edited for it.
 
 ## E2E audit
@@ -141,3 +148,53 @@ One entry per task: commits, test evidence, defects found.
   - `ReportViewerPage.tsx` toolbar and `PipelineRunCard.tsx` header button (the group page): `max-sm:flex-wrap`. The branch wraps at its hyphens, in full; no `truncate` was needed.
 - UI defects found: (1) The drawer did not give focus back to `Toggle Sidebar`. Radix returns focus only to a `Sheet` trigger, and this sheet has none, because its button is in the top bar. `sidebar.tsx` now sets `onCloseAutoFocus` on the mobile `SheetContent`: it prevents the default and focuses `[data-sidebar="trigger"]`. The unit test of `AppSidebar` pinned only the `keepFocus` state, so Plan 1 passed with this gap. (2) The top bar at 320 pixels was too wide and squeezed its icon buttons to 22 to 29 pixels. (3) The page header squeezed its title to zero width when the actions did not fit. (4) Six pages scrolled sideways on a phone, see above.
 - Scope calls, not in the brief (Martin can widen them): the buttons of `Segmented` (28 to 32 px), `SidebarMenuSubButton`, and the collapsed icon sidebar on a touch desktop are not enlarged. `Button` `variant="link"` also gets the 44 pixel minimum on touch, because the brief puts it on the base class. The `/admin` check only has something to catch when the stack holds more than one page of jobs (it does now).
+
+### Task 6: accessibility scan, keyboard and reduced motion
+
+- Written before any fix. New dependency `@axe-core/playwright` 4.14.1 (`e2e/` only); `e2e/package-lock.json` gained two packages (`@axe-core/playwright`, `axe-core` 4.14.1) and no other version changed. New spec `e2e/tests/accessibility.spec.ts` (10 tests), shared wait `e2e/fixtures/settled.ts`.
+- RED: `mise run e2e:spec -- tests/accessibility.spec.ts` gave 7 failed, 3 passed. Failed: five of the six scans of test 1 (all but the dark drawer scan), the keyboard test (Search does not get focus back after Escape), and the reduced-motion test (a false RED, see below). Passed: the navigation names, the search palette, the dark drawer scan.
+- Violations of the first run (rule, theme, pages, target). No violation outside this list.
+  - `color-contrast`, light only, 7 distinct pairs (fg on bg, ratio, need 4.5):
+    1. `#777a8e` on `#dde1e9`, 3.23, 12 px: the sidebar group labels (`[data-sidebar="group-label"]`, class `text-sidebar-foreground/70`). Every page and the drawer.
+    2. `#8c8fa1` on `#eff1f5`, 2.83: `text-muted-foreground` on the canvas. Page descriptions on `/`, `/settings/profile`, `/settings/api-keys`, `/no-such-page`; table heads, tabs, facts, pagination on `/projects` and the project pages.
+    3. `#8c8fa1` on `#e6e9ef`, 2.63: `text-muted-foreground` on a card (two project pages).
+    4. `#1f66f4` on `#eff1f5`, 4.35: `text-primary` links: `project-parent-link`, the report link `#1` (project page).
+    5. `#eff1f5` on `#1f66f4`, 4.35: text of `bg-primary` buttons (`/projects`, `/settings/profile`, `/settings/api-keys`).
+    6. `#d20f39` on `#e6e9ef`, 4.46: the failed-test count in the pipeline card (group page), class `text-[#d20f39]`.
+    7. `#ffffff` on `#40a02b`, 3.34: the pass-rate badge on `/projects` (`getPassRateBadgeClass`, white text on green).
+  - `label-content-name-mismatch`, both themes (WCAG 2.5.3, the visible text is not in the name):
+    - `button[aria-label="Search"]` on every page (visible `Search...` and `Ctrl K`, name `Search`; at 320 px the text is hidden, so the drawer scan is clean).
+    - `button[aria-label="Filter by group"]` on `/` (visible `All groups`).
+    - `a[data-testid="run-suite-chip"]` on `/` (name `<suite>: 1 failed`, visible `<suite>` and `1`, which axe reads joined as `<suite>1`).
+  - `button-name`, both themes, `/settings/profile`: the timezone combobox (`role="combobox"`, no `aria-label`; a combobox takes no name from its content).
+  - `/admin` as the viewer: the sidebar group label and the page description (light, as above), the Search button (both themes).
+- Not axe: after Escape the Search button has no focus (Radix returns focus only to a `DialogTrigger`; this dialog has none). The keyboard test failed there. Skip link, heading focus, collapsed-sidebar tooltip and User menu passed.
+- Not axe: `html` has no reduced-motion rule: 0.5 s was the longest duration with the drawer open.
+
+- GREEN: `mise run e2e:spec -- tests/accessibility.spec.ts tests/responsive.spec.ts tests/navigation-journeys.spec.ts` gave 23 passed (10 + 6 + 7), no warnings. `mise run ui:check`: typecheck and lint clean, 180 files, 1160 tests passed (4 new). The spec passed 10 of 10 alone and again with the two neighbours.
+- The reduced-motion test was a false RED at first: `reducedMotion` is a context option, so `test.use({ reducedMotion })` is ignored by Playwright Test 1.61 (`matchMedia` stayed false, and the longest duration of 0.5 s was measured without any emulation). The spec now uses `test.use({ contextOptions: { reducedMotion: 'reduce' } })` and first asserts that `(prefers-reduced-motion: reduce)` matches. Real RED: with the CSS rule taken out and the UI rebuilt, the test failed on the duration (received 0.5, wanted at most 0.001). GREEN: with the rule, it passes.
+- The scan is a gate that can fail: it found 7 colour pairs and 5 name and focus defects on the first run, see the list above.
+- Fixes, each with its owner:
+  - Reduced motion: `ui/src/index.css`, the media rule at the end, as the brief says.
+  - Tokens, in `:root` of `ui/src/index.css` (light only; the dark theme had no contrast violation and is unchanged). Ratios are measured on the canvas `#eff1f5` unless said:
+
+    | Token | Old | New | Ratio reached | Pairs fixed |
+    |-------|-----|-----|---------------|-------------|
+    | `--primary` | `220 91% 54%` | `220 91% 52%` | 4.67 (4.35 before) | 4 and 5 |
+    | `--muted-foreground` | `231 10% 59%` | `231 10% 44%` | 4.86 on the canvas, 4.64 on a card (2.83 and 2.63 before) | 2 and 3 |
+    | `--card` | `220 22% 92%` | `220 22% 93%` | red `#d20f39` text on a card 4.58 (4.46 before) | 6 |
+    | `--popover` | `220 22% 92%` | `220 22% 93%` | kept equal to `--card`; no pair of it was scanned | none |
+
+    The comment above `--fact` now says that muted-foreground is 4.9:1 and 4.6:1 (it said 2.8:1).
+  - Not a token (no token exists for these two):
+    - `ui/src/components/ui/sidebar.tsx`, `SidebarGroupLabel`: `text-sidebar-foreground/70` to `/90`: 3.23 to 4.92 on the sidebar. `/85` gives 4.43, so `/90` is the smallest 5 percent step. The dark theme changes a little with it.
+    - `ui/src/lib/status-colors.ts`, `getPassRateBadgeClass`: the light text of the green badge goes from `text-white` (3.34) to the ink `#1e1e2e` that the dark theme already uses (4.91). The orange badge, which the scan did not meet, has the same defect (white on `#fe640b` is 2.98) and gets the same ink (5.5). The redundant `dark:text-[#1e1e2e]` is gone. No new colour.
+  - Names and roles, each with a unit test written first (8 failed before, all pass now):
+    - `TopBar.tsx`: `aria-label` is `Search <shortcut>` (`Search Ctrl K`, `Search ⌘K`), so the name holds the visible text. Test: `TopBar.test.tsx`, the existing shortcut test (2 cases) now asks for that name. This is the only existing unit test edited: its design changed, the name of the button.
+    - `GroupFilter.tsx`: `aria-label` is `Filter by group: <visible label>`. Test: the existing `labels the trigger` cases (3) also ask for the name.
+    - `RunSuiteChip.tsx`: a space between the suite name and the failed count (not drawn between flex items). Test: `keeps a space between the suite name and its failed count`.
+    - `ProfilePage.tsx`: the timezone combobox gets `aria-label="Timezone"`. Test: `names the timezone combobox`.
+    - Focus after the search palette: `SearchCommand.tsx` remembers the focused element when it opens and `CommandDialog` (`command.tsx`, new prop `onCloseAutoFocus`) gives focus back to it; a chosen result clears it, so the new page's heading keeps focus. Tests: `gives focus back to the control that was focused when it opened` (RED before), `leaves focus to the new page when a result is chosen` (guard, passed before).
+- Spec edits outside the new file: `e2e/tests/responsive.spec.ts` uses the shared wait `waitUntilSettled` (`e2e/fixtures/settled.ts`), and its touch test names the Search button `Search Ctrl K` (the name changed, Linux Chromium in Docker).
+- Differences from the brief: `reducedMotion` goes through `contextOptions`, see above. Test 1 is five tests (admin pages, `/admin` as the viewer, and the drawer at 320 pixels; each in two themes), because one test cannot use both `authenticatedPage` and `viewerPage`. Test 2 also asserts a minimum number of navigations (1 on `/`, 4 on `/defects`) so an empty list cannot pass. The brief's step 5 command lacks the Compose override; the constraints file wins.
+- Concerns for Martin: (1) muted-foreground moved 15 points (59 to 44%), the smallest step for 4.5:1 on a card, so it now sits close to `--fact` (41%); the two kinds of secondary text hardly differ in the light theme. (2) The three gaps under `Open failures`. (3) DESIGN.md: `Control Blue Light`, the surface and the muted text carry old values. (4) The visual baselines change more than before; Task 7 renews them.

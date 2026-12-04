@@ -93,8 +93,8 @@ export function getPassRateColorClass(rate: number): string {
  */
 export function getPassRateBadgeClass(rate: number): string | undefined {
   if (rate >= 90)
-    return 'bg-[#40a02b] text-white hover:bg-[#40a02b]/90 dark:bg-[#a6e3a1] dark:text-[#1e1e2e] dark:hover:bg-[#a6e3a1]/90'
+    return 'bg-[#40a02b] text-[#1e1e2e] hover:bg-[#40a02b]/90 dark:bg-[#a6e3a1] dark:hover:bg-[#a6e3a1]/90'
   if (rate >= 70)
-    return 'bg-[#fe640b] text-white hover:bg-[#fe640b]/90 dark:bg-[#fab387] dark:text-[#1e1e2e] dark:hover:bg-[#fab387]/90'
+    return 'bg-[#fe640b] text-[#1e1e2e] hover:bg-[#fe640b]/90 dark:bg-[#fab387] dark:hover:bg-[#fab387]/90'
   return undefined
 }

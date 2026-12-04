@@ -169,6 +169,12 @@ describe('ProfilePage', () => {
   })
 
   describe('Display section', () => {
+    // A combobox takes no name from its content, so without a label it is announced as nothing.
+    it('names the timezone combobox', async () => {
+      renderPage()
+      expect(await screen.findByRole('combobox', { name: 'Timezone' })).toBeInTheDocument()
+    })
+
     it.each([
       { initial: null, search: 'Asia/Tokyo', option: 'Asia/Tokyo', want: 'Asia/Tokyo' },
       { initial: 'Asia/Tokyo', search: 'Auto', option: /^Auto \(browser:/, want: null },

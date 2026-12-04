@@ -39,10 +39,11 @@ describe('TopBar', () => {
   it.each([
     ['MacIntel', '⌘K'],
     ['Linux x86_64', 'Ctrl K'],
-  ])('shows the search shortcut for %s', (platform, hint) => {
+  ])('shows the search shortcut for %s, and the name holds it', (platform, hint) => {
     vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform)
     renderTopBar({ role: 'viewer' })
-    expect(screen.getByRole('button', { name: 'Search' })).toHaveTextContent(hint)
+    // WCAG 2.5.3: the name contains the visible text, so speech input can say what it sees.
+    expect(screen.getByRole('button', { name: `Search ${hint}` })).toHaveTextContent(hint)
   })
 
   it('keeps only personal destinations in the account menu', async () => {

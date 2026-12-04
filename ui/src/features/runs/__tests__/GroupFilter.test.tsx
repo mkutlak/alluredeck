@@ -38,6 +38,8 @@ describe('GroupFilter', () => {
     useUIStore.setState({ runsFeedGroupIds: selected })
     renderWithProviders(<GroupFilter />)
     expect(await screen.findByText(label)).toBeInTheDocument()
+    // WCAG 2.5.3: the name contains the visible label, so speech input can say what it sees.
+    expect(screen.getByRole('button', { name: `Filter by group: ${label}` })).toBeInTheDocument()
   })
 
   it('lists only parent projects (entries with children)', async () => {

@@ -23,11 +23,15 @@ Command.displayName = CommandPrimitive.displayName
 const CommandDialog = ({
   children,
   shouldFilter,
+  onCloseAutoFocus,
   ...props
-}: DialogProps & { shouldFilter?: boolean }) => {
+}: DialogProps & {
+  shouldFilter?: boolean
+  onCloseAutoFocus?: React.ComponentProps<typeof DialogContent>['onCloseAutoFocus']
+}) => {
   return (
     <Dialog {...props}>
-      <DialogContent className="overflow-hidden p-0 shadow-lg">
+      <DialogContent className="overflow-hidden p-0 shadow-lg" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogTitle className="sr-only">Search</DialogTitle>
         <DialogDescription className="sr-only">
           Search across projects, tests, runs and branches

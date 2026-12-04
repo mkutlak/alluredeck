@@ -58,6 +58,7 @@ export function RunSuiteChip({ suite, runPath }: RunSuiteChipProps) {
         {STATUS_ICON[status]}
       </span>
       <span className="truncate font-medium">{label}</span>
+      {/* Not drawn between flex items. Without it, axe reads the count as part of the name. */}{' '}
       {suite.failed > 0 && (
         // Ink on the red tint (5.6:1); red on its own tint is 3.75:1 by day.
         <Badge variant="failed" className="text-foreground px-1.5 py-0 text-[10px]">

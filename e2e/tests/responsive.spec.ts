@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { test, expect } from '../fixtures/project'
 import { createRun, deleteRun, type RunScenario } from '../fixtures/run'
+import { waitUntilSettled } from '../fixtures/settled'
 
 // The narrowest width that still shows the desktop sidebar (the drawer starts below 1024).
 const DESKTOP = { viewport: { width: 1024, height: 768 } }
@@ -38,10 +39,8 @@ async function expectNoSidewaysScroll(page: Page, run: RunScenario, suiteLabel: 
     await test.step(path, async () => {
       await page.goto(path)
       await expect(h1(page, heading)).toBeVisible({ timeout: 10_000 })
-      // The heading comes first; the tables and cards that make a page wide arrive with the data.
-      // A skeleton (the one place that uses `animate-pulse`) shows that a page is still loading.
-      await page.waitForLoadState('networkidle')
-      await expect(page.locator('.animate-pulse')).toHaveCount(0)
+      // The tables and cards that make a page wide arrive with the data, after the heading.
+      await waitUntilSettled(page)
       const overflowing = await page.evaluate(() =>
         [
           document.documentElement,
@@ -143,8 +142,14 @@ test.describe('Responsive layout', () => {
     test('touch controls are at least 44 by 44 CSS pixels', async ({ authenticatedPage: page }) => {
       expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
 
-      // Any page: the top bar and the drawer.
-      for (const name of ['Toggle Sidebar', 'Search', 'Create new', 'Toggle theme', 'User menu']) {
+      // Any page: the top bar and the drawer. The name of Search holds its shortcut (Linux here).
+      for (const name of [
+        'Toggle Sidebar',
+        'Search Ctrl K',
+        'Create new',
+        'Toggle theme',
+        'User menu',
+      ]) {
         await expectTouchSize(page.getByRole('button', { name, exact: true }), name)
       }
       await page.getByRole('button', { name: 'Toggle Sidebar' }).click()

@@ -134,6 +134,7 @@ function DisplayCard() {
           options={timezoneOptions}
           value={timezone ?? '__auto__'}
           onChange={(v) => setTimezone(v === '__auto__' ? null : v)}
+          aria-label="Timezone"
           placeholder="Select timezone"
           searchPlaceholder="Search timezone…"
           emptyText="No timezone matches"

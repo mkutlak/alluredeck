@@ -60,19 +60,19 @@
     --radius: 0.625rem;
     --background: 220 23% 95%;
     --foreground: 234 16% 35%;
-    --card: 220 22% 92%;
+    --card: 220 22% 93%;
     --card-foreground: 234 16% 35%;
-    --popover: 220 22% 92%;
+    --popover: 220 22% 93%;
     --popover-foreground: 234 16% 35%;
-    --primary: 220 91% 54%;
+    --primary: 220 91% 52%;
     --primary-foreground: 220 23% 95%;
     --secondary: 223 16% 83%;
     --secondary-foreground: 234 16% 35%;
     --muted: 223 16% 83%;
-    --muted-foreground: 231 10% 59%;
+    --muted-foreground: 231 10% 44%;
     /* Readable secondary text (Latte Subtext 1, 5.5:1 on the canvas) for facts a
        developer scans: branch, counts, errors, timestamps. muted-foreground is
-       2.8:1 here, so it stays for placeholders, separators and hints. */
+       4.9:1 on the canvas and 4.6:1 on a card, a little lighter, for hints. */
     --fact: 233 13% 41%;
     --accent: 225 14% 77%;
     --accent-foreground: 234 16% 35%;
@@ -157,5 +157,18 @@
     font-feature-settings:
       'rlig' 1,
       'calt' 1;
+  }
+}
+
+/* A user who asks for less motion gets none: the drawer, dialogs and menus still open,
+   without sliding or fading. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

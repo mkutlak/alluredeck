@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
 import * as searchApi from '@/api/search'
@@ -72,5 +72,53 @@ describe('SearchCommand', () => {
     for (const id of ['icon-folder', 'icon-file-text']) {
       expect(screen.queryByTestId(id) !== null).toBe(id === icon)
     }
+  })
+
+  describe('focus when the palette closes', () => {
+    async function openFrom(opener: HTMLElement, user: ReturnType<typeof userEvent.setup>) {
+      await user.click(opener)
+      await user.keyboard('{Control>}k{/Control}')
+      return screen.findByRole('dialog')
+    }
+
+    // The palette has no DialogTrigger, so Radix has no element to return focus to.
+    it('gives focus back to the control that was focused when it opened', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(
+        <SearchCommand>
+          <button type="button">Opener</button>
+        </SearchCommand>,
+      )
+      const opener = screen.getByRole('button', { name: 'Opener' })
+      const dialog = await openFrom(opener, user)
+
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(dialog).not.toBeInTheDocument())
+      await waitFor(() => expect(opener).toHaveFocus())
+    })
+
+    // The page heading takes focus after a navigation; the opener must not take it back.
+    it('leaves focus to the new page when a result is chosen', async () => {
+      const user = userEvent.setup()
+      vi.mocked(searchApi.search).mockResolvedValue({
+        data: { projects: [project(2, 'child-project')], tests: [] },
+        metadata: { message: 'Search results' },
+      })
+      renderWithProviders(
+        <SearchCommand>
+          <button type="button">Opener</button>
+        </SearchCommand>,
+      )
+      const opener = screen.getByRole('button', { name: 'Opener' })
+      const dialog = await openFrom(opener, user)
+
+      await user.type(screen.getByPlaceholderText(/search projects/i), 'child')
+      await user.click(await screen.findByText('child-project'))
+      await waitFor(() => expect(dialog).not.toBeInTheDocument())
+      // Radix hands focus back in a timeout after the close; give it the chance.
+      await new Promise((resolve) => setTimeout(resolve, 50))
+
+      expect(opener).not.toHaveFocus()
+    })
   })
 })

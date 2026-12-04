@@ -67,7 +67,8 @@ export function TopBar() {
         variant="ghost"
         className="text-fact h-8 gap-2 px-3 text-sm"
         onClick={() => setSearchOpen(true)}
-        aria-label="Search"
+        // The name holds all the visible text (WCAG 2.5.3), and so tells the shortcut too.
+        aria-label={`Search ${searchHint}`}
       >
         <Search size={16} />
         <span className="hidden sm:inline">Search...</span>

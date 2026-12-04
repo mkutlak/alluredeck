@@ -1,4 +1,12 @@
-import { useState, useEffect, useCallback, createContext, useContext } from 'react'
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useCallback,
+  createContext,
+  useContext,
+} from 'react'
 import { useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Folder, FileText, FlaskConical, GitBranch } from 'lucide-react'
@@ -67,9 +75,21 @@ export function SearchCommand({ children }: { children?: React.ReactNode }) {
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [handleKeyDown])
 
+  // The palette has no DialogTrigger, so Radix has no element to give focus back to and
+  // focus would drop to the page. Layout effects run before Radix moves focus into the dialog.
+  const openerRef = useRef<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    if (open) {
+      openerRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null
+    }
+  }, [open])
+
   const handleSelect = (path: string) => {
     setOpen(false)
     setQuery('')
+    // The new page's heading takes focus; the opener must not take it back.
+    openerRef.current = null
     void navigate(path)
   }
 
@@ -95,7 +115,15 @@ export function SearchCommand({ children }: { children?: React.ReactNode }) {
   return (
     <SearchCommandContext.Provider value={{ open, setOpen }}>
       {children}
-      <CommandDialog open={open} onOpenChange={handleOpenChange} shouldFilter={false}>
+      <CommandDialog
+        open={open}
+        onOpenChange={handleOpenChange}
+        shouldFilter={false}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          openerRef.current?.focus()
+        }}
+      >
         <CommandInput
           placeholder="Search projects, tests, runs and branches..."
           value={query}
