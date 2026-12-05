@@ -25,6 +25,8 @@ Branch: `dev-v2`, worktree `.worktrees/dev-v2`. No push, no merge into `main`.
 
 - 2026-12-04: Task 9 (follow-up changes that Martin chose after the review) is done in six commits, `82d1aad` to `1dbea4b`: drawer focus goes to the page heading, the slug redirect keeps focus, `--primary` 51%, no `Go to Runs` link on the runs error state, `run-page.spec.ts` on the run fixture, the e2e rules file. The suite passes (49), baselines and screenshots are renewed. See the Task log.
 
+- 2026-12-05: Task 10 (second opinion and two fixes) is done in two commits, `fefe09f` and `a9e4ca0`. A Gemini review of the screenshots and of the `ui/src` diff was verified finding by finding. Focus now stays on the target that a page focuses itself, and the mobile section selector has a label when no section matches. The gates and the suite pass (49). See the Task log.
+
 ## Next
 
 - Martin merges `dev-v2` into `main` (one merge; a push to `main` releases). No agent merges or pushes.
@@ -86,6 +88,9 @@ Still open:
 5. A screen reader session for the drawer navigation (see `Open failures`).
 6. The Projects page count `3 projects` (see `Open failures`).
 7. One suggestion that was taken out again: a line in `.claude/rules/e2e-tests.md` that tells agents to use `createRun` and `deleteRun` for a pipeline run.
+8. Viewer pages (second opinion, 2026-12-05): six bands sit above the embedded trace and report viewers (top bar, breadcrumbs, project header, section tabs, return link, viewer toolbar), so the viewer starts about 340 px down. `main` had three bands. The spec asks for the header, the tabs and the return action there.
+9. Not provable by reading: where focus lands after a section is chosen in the mobile selector. Radix returns focus to the trigger in a timeout, and the navigation is a transition. It needs a browser check.
+10. Small, new, not fixed: leaving Reorganize mode announces nothing (`DashboardHeader.tsx:46-52`); `?group=` on the Projects page is read once (no link in the app makes it); the breadcrumb `Artifacts / Attachments` repeats itself; the mobile section selector has an accessible name but no visible label.
 
 ## Parked minor findings
 
@@ -294,3 +299,15 @@ Martin chose them in a question dialog on 2026-12-04. BASE `c7f1c95`.
 - Test evidence: RED first for each change (drawer test `1 failed, 1 passed`; `ProjectGuard` `1 failed | 5 passed`; runs error state `1 failed | 10 passed`). Final: `mise run e2e:test` 49 of 49; `mise run ui:check` exit 0 (180 files, 1162 tests; coverage 78.27 / 77.78 / 72.52 / 79.56, unchanged because `src/components/**` is outside the coverage scope); `mise run ui:build` exit 0; `git diff --stat origin/main...dev-v2 -- api charts`: no output. Stack removed; ports free.
 - Not done: no push, no merge.
 - Late evening: Martin fixed the DNS fault. `mise run docs:screenshots` ran unchanged: 30 passed (59.4 s), exit 0, its stack removed, ports free. 25 images changed (times and dates only; the controller opened `analytics-trends` and `runs-feed-mobile`). Commit `de79e9f` docs: retake the screenshots with the screenshot task.
+
+### Task 10: second opinion and two fixes
+
+- 2026-12-05. Before the merge, the gates ran again on `d095c04`: `mise run check` and `mise run ui:build` exit 0, `mise run e2e:test` 49 of 49. Two stale untracked copies in the main checkout (the spec and Plan 1) blocked the fast-forward. Both were in this branch's history; they are removed.
+- Second opinion: `google/gemini-4-neon` through `jcode` and OpenRouter, with the `read` tool only. Two runs: the 30 documentation screenshots, and the non-test diff of `ui/src`. Each run gave 12 findings and named no blocker. A verifier checked every finding against the code, the tests and `main`. The briefs, the raw reports and the inputs are in `.superpowers/gemini-review/` (git-ignored).
+- `fefe09f` fix(ui): keep focus on the target a page focuses itself after a navigation. `useRouteHeadingFocus` ran as a passive effect in `Layout`, after the passive effect of a page that renders at once. With the run and its failures in the cache, the run page had already focused `#suite-<id>`; the hook took that element for the old focus holder and moved focus to the `h1`. It is a layout effect now. The new test failed first: expected the section, received the `h1`.
+- `a9e4ca0` fix(ui): label the mobile section selector when the path matches no section. On `/projects/3/unknown-tab`, and on a leaf path of a parent project, the trigger showed no text. `SelectValue` has the placeholder `Project section`. The new test failed first: expected `Project section`, received an empty string.
+- Test evidence after both: `mise run check` exit 0 (180 files, 1164 tests; coverage 78.21 / 77.71 / 72.52 / 79.5), `mise run ui:build` exit 0, `mise run e2e:test` 49 of 49 on a rebuilt `alluredeck-e2e` stack (the bundle in the container holds the placeholder). No baseline and no screenshot changed. The stack is removed.
+- Refuted: a group that cannot expand without `is_group` (the API sets `is_group` with children, `dashboard_handler.go:121`); a slug in `returnTo`; a decode mismatch between the registry and the router.
+- The same on `main`, so not from this branch: no focus after a search result on the same path; leaf routes of a parent project by URL; the expand button named by slug; the breadcrumb bar above the sidebar, which moves the sidebar down; the mobile report table that scrolls sideways with no cue; the runs feed without commit and test totals; the defect trend placeholder; the hash on the test history page; three columns on the Projects table; plain badges in search results; `active` badges in the primary colour.
+- New and open: points 8 to 10 under `Decisions waiting for Martin`.
+- Not done: no push, no merge.
