@@ -103,7 +103,7 @@ export function ProjectLayout() {
               />
               <Select value={currentItem?.to ?? ''} onValueChange={(to) => void navigate(to)}>
                 <SelectTrigger className="sm:hidden" aria-label="Project section">
-                  <SelectValue />
+                  <SelectValue placeholder="Project section" />
                 </SelectTrigger>
                 <SelectContent>
                   {sectionItems.map((item) => (

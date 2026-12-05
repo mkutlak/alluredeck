@@ -157,4 +157,11 @@ describe('ProjectLayout', () => {
     await user.click(screen.getByRole('option', { name: 'Trends' }))
     await waitFor(() => expect(currentPathname()).toBe('/projects/3/analytics'))
   })
+
+  it('shows the selector label when the path matches no section', async () => {
+    renderLayout('/projects/3/unknown-tab')
+    expect(await screen.findByRole('combobox', { name: 'Project section' })).toHaveTextContent(
+      'Project section',
+    )
+  })
 })
