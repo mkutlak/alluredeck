@@ -1,3 +1,9 @@
+## [0.52.1](https://github.com/mkutlak/alluredeck/compare/v0.52.0...v0.52.1) (2026-12-05)
+
+### Bug Fixes
+
+* **deps:** release the dependency updates of 2026-12-05 ([0e0a23a](https://github.com/mkutlak/alluredeck/commit/0e0a23a22442fe84002643f212300bf59cc345bb))
+
 ## [0.52.0](https://github.com/mkutlak/alluredeck/compare/v0.51.1...v0.52.0) (2026-12-05)
 
 ### Features
