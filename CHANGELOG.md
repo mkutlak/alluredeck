@@ -1,3 +1,34 @@
+## [0.52.0](https://github.com/mkutlak/alluredeck/compare/v0.51.1...v0.52.0) (2026-12-05)
+
+### Features
+
+* **ui:** add safe return links and a full-width viewer frame ([eec04b4](https://github.com/mkutlak/alluredeck/commit/eec04b4522a5b5048be2883f00d00d17a16cf0ba))
+* **ui:** add typed route registry ([1a44615](https://github.com/mkutlak/alluredeck/commit/1a44615c2847001362eb693a08a5514fcc8aa062))
+* **ui:** apply route metadata to breadcrumbs ([fccdc75](https://github.com/mkutlak/alluredeck/commit/fccdc751a708368dd7b77715f0bfb5e1c7525697))
+* **ui:** build breadcrumbs from the route registry ([7648c7e](https://github.com/mkutlak/alluredeck/commit/7648c7e880353f17cd58901bb0923b60c026a166))
+* **ui:** gate pages by role and focus the heading after navigation ([5ee1abe](https://github.com/mkutlak/alluredeck/commit/5ee1abe2d5fc708afbc26da66d9c0b875ac31b7e))
+* **ui:** group project pages into four sections ([3be5eff](https://github.com/mkutlak/alluredeck/commit/3be5effc75e23727ba7fa38dbed90d475fcca5a9))
+* **ui:** keep the project header on every project route ([c94617d](https://github.com/mkutlak/alluredeck/commit/c94617dabd76270f07bde9e029c29546f311ff42))
+* **ui:** name the runs page Pipeline runs and show an error state with retry ([ea25db1](https://github.com/mkutlak/alluredeck/commit/ea25db17f170bc80ade6c39eb3c0bca3c22ba36a))
+* **ui:** register the run page in the route registry ([c9eb682](https://github.com/mkutlak/alluredeck/commit/c9eb68218a1620da8a202d610744c78f2a35a96f))
+* **ui:** render the sidebar from the route registry ([6ecb877](https://github.com/mkutlak/alluredeck/commit/6ecb877d2b6750dadc64a996acda2a8594950b0f))
+* **ui:** reorganize projects in an explicit mode ([6dc4914](https://github.com/mkutlak/alluredeck/commit/6dc4914ba6aee9afe941ab75311fb9536ed95750))
+* **ui:** show projects as one searchable hierarchy table ([164eb25](https://github.com/mkutlak/alluredeck/commit/164eb25734119070dcd930afaceed0d58877e9bc))
+
+### Bug Fixes
+
+* **ui:** decode route params in matchRoute ([cf23483](https://github.com/mkutlak/alluredeck/commit/cf23483fbc32afad137ef371b12b4284193de0bb))
+* **ui:** honour reduced motion and meet AA contrast, with an axe scan in both themes ([8c2e0eb](https://github.com/mkutlak/alluredeck/commit/8c2e0ebbaed02db6657e12a2438ad5b133444f43))
+* **ui:** keep focus in reorganize mode and lock a search-opened parent ([161a32a](https://github.com/mkutlak/alluredeck/commit/161a32ac74e93c96ead9b89f1598211aafec57b2))
+* **ui:** keep focus on the target a page focuses itself after a navigation ([fefe09f](https://github.com/mkutlak/alluredeck/commit/fefe09f3858e39e09b083b521d068862a5316b41))
+* **ui:** keep heading focus across a heading swap and name the proposals nav ([1ba4c4c](https://github.com/mkutlak/alluredeck/commit/1ba4c4c52151afade08a977908c67e9712c5021e))
+* **ui:** keep pages inside the viewport and give touch controls a 44 pixel target ([6737f83](https://github.com/mkutlak/alluredeck/commit/6737f83a40231e8a90ab080788fee48e9f8ed3a3))
+* **ui:** label the mobile section selector when the path matches no section ([a9e4ca0](https://github.com/mkutlak/alluredeck/commit/a9e4ca0907f3177f8261932f75071e307b5a67e6))
+* **ui:** match encoded paths in the role gate and keep one heading and one way back ([4ed85a8](https://github.com/mkutlak/alluredeck/commit/4ed85a8c91c21ac06f8f48e98b384045705957f5))
+* **ui:** move focus to the page heading after a drawer navigation and keep focus on a slug redirect ([82d1aad](https://github.com/mkutlak/alluredeck/commit/82d1aadfadf07b1ad2b87b498c44cf96e2ba01f3))
+* **ui:** reach AA for primary text on a card and drop the Runs link from the runs error state ([9d6fb9b](https://github.com/mkutlak/alluredeck/commit/9d6fb9bcf28c928c35964eae9069fcb739dff162))
+* **ui:** read the address bar when the drawer closes, so a fast close cannot give focus to the trigger ([1dbea4b](https://github.com/mkutlak/alluredeck/commit/1dbea4b53db8c55ab599b5de767e108b5871d09f))
+
 ## [0.51.1](https://github.com/mkutlak/alluredeck/compare/v0.51.0...v0.51.1) (2026-10-29)
 
 ### Bug Fixes
