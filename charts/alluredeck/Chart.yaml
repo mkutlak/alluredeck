@@ -2,8 +2,8 @@ apiVersion: v2
 name: alluredeck
 description: Allure Reports Dashboard
 type: application
-version: 0.26.3
-appVersion: "0.50.1"
+version: 0.27.0
+appVersion: "0.52.1"
 home: https://github.com/mkutlak/alluredeck
 icon: https://raw.githubusercontent.com/mkutlak/alluredeck/main/docs/screenshots/gopher_deck.png
 sources:

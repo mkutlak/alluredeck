@@ -125,10 +125,10 @@ mise run docker:down-preview # stop the preview stack
 
 The Helm chart deploys AllureDeck to any Kubernetes cluster. See the [Helm Chart README](../charts/alluredeck/README.md) for the full values reference.
 
-Current versions: app **v0.50.1**, chart **0.26.3**.
+Current versions: app **v0.52.1**, chart **0.27.0**.
 
 ```bash
-helm install alluredeck oci://ghcr.io/mkutlak/charts/alluredeck --version 0.26.3
+helm install alluredeck oci://ghcr.io/mkutlak/charts/alluredeck --version 0.27.0
 ```
 
 Access without Ingress:
@@ -142,7 +142,7 @@ With Ingress (single domain, path-based routing):
 
 ```bash
 helm install alluredeck oci://ghcr.io/mkutlak/charts/alluredeck \
-  --version 0.26.3 \
+  --version 0.27.0 \
   --set ingress.enabled=true \
   --set ingress.host=alluredeck.example.com
 ```
