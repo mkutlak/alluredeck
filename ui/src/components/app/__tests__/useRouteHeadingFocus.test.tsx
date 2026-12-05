@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router'
@@ -28,6 +28,20 @@ function SwapPage({ headingWhileLoading }: { headingWhileLoading: boolean }) {
   )
 }
 
+// A page that renders at once and focuses its own target in a passive effect on mount.
+function OwnTargetPage() {
+  const target = useRef<HTMLElement>(null)
+  useEffect(() => {
+    target.current?.focus()
+  }, [])
+  return (
+    <>
+      <h1>Page own</h1>
+      <section ref={target} tabIndex={-1} aria-label="own target" />
+    </>
+  )
+}
+
 function Harness() {
   useRouteHeadingFocus()
   const navigate = useNavigate()
@@ -42,11 +56,13 @@ function Harness() {
       </Link>
       <Link to="/swap">swap</Link>
       <Link to="/late">late</Link>
+      <Link to="/own">own</Link>
       <Routes>
         <Route path="/a" element={<h1>Page A</h1>} />
         <Route path="/b" element={<h1>Page B</h1>} />
         <Route path="/swap" element={<SwapPage headingWhileLoading />} />
         <Route path="/late" element={<SwapPage headingWhileLoading={false} />} />
+        <Route path="/own" element={<OwnTargetPage />} />
       </Routes>
     </div>
   )
@@ -119,5 +135,12 @@ describe('useRouteHeadingFocus', () => {
 
     expect(await screen.findByRole('heading', { name: 'Page loaded' })).not.toHaveFocus()
     expect(screen.getByRole('button', { name: 'other' })).toHaveFocus()
+  })
+
+  it('leaves focus on the target a page focuses itself when it renders at once', async () => {
+    renderHarness()
+    await userEvent.click(screen.getByRole('link', { name: 'own' }))
+    expect(screen.getByRole('region', { name: 'own target' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Page own' })).not.toHaveFocus()
   })
 })

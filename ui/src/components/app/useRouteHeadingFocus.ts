@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { useLocation } from 'react-router'
 
 function keepsFocus(state: unknown): boolean {
@@ -21,7 +21,8 @@ export function useRouteHeadingFocus(): void {
   // Read when the pathname changes; a later change of the state alone must not restart the effect.
   const arrivedWithKeepFocus = useEffectEvent(() => keepsFocus(location.state))
 
-  useEffect(() => {
+  // A layout effect runs before every child's passive effect, so a page's own focus target wins.
+  useLayoutEffect(() => {
     if (previousPathname.current === pathname) return
     previousPathname.current = pathname
     if (arrivedWithKeepFocus()) return
