@@ -6,11 +6,10 @@ import { MemoryRouter } from 'react-router'
 import { createTestQueryClient } from '@/test/render'
 import { APIKeysPage } from '../APIKeysPage'
 import * as apiKeysApi from '@/api/api-keys'
-import { mockApiClient } from '@/test/mocks/api-client'
 import type { APIKey, APIKeyCreated } from '@/types/api'
 
 vi.mock('@/api/api-keys')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 function renderPage(keys: APIKey[]) {
   vi.mocked(apiKeysApi.fetchAPIKeys).mockResolvedValue(keys)

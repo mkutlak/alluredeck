@@ -5,10 +5,8 @@ import { createTestQueryClient } from '@/test/render'
 import { SuitePassRateChart } from '../SuitePassRateChart'
 import * as analyticsApi from '@/api/analytics'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/analytics')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 describe('SuitePassRateChart', () => {
   it('shows placeholder when data is empty', async () => {

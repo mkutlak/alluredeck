@@ -8,12 +8,10 @@ import * as analyticsApi from '@/api/analytics'
 import * as branchesApi from '@/api/branches'
 import { useUIStore } from '@/store/ui'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/reports')
 vi.mock('@/api/analytics')
 vi.mock('@/api/branches')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 function renderTab() {
   const router = createMemoryRouter(

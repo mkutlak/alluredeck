@@ -4,11 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
 import * as dashboardApi from '@/api/dashboard'
 import * as projectsApi from '@/api/projects'
-import { mockApiClient } from '@/test/mocks/api-client'
 
 vi.mock('@/api/dashboard')
 vi.mock('@/api/projects')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 vi.mock('@/store/auth', () => ({
   useAuthStore: vi.fn(),
   selectIsAdmin: (s: { roles?: string[] }) => (s.roles ?? []).includes('admin'),

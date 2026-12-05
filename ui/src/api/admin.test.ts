@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mockApiClient } from '@/test/mocks/api-client'
 
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 import { apiClient } from '@/api/client'
 import { cancelJob, cleanAdminResults, deleteJob } from './admin'

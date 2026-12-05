@@ -8,10 +8,8 @@ import { DefectList } from '../DefectList'
 import * as defectsApi from '@/api/defects'
 import type { DefectListResponse, DefectListRow } from '@/types/api'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/defects')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 function makeResponse(data: DefectListRow[] = []): DefectListResponse {
   return {

@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom'
+import '@testing-library/jest-dom/vitest'
 import { configure } from '@testing-library/react'
 
 // The 1 s default runs out on a loaded machine before a query settles (FlakyTestsCard

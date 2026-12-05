@@ -6,11 +6,9 @@ import * as searchApi from '@/api/search'
 import * as projectsApi from '@/api/projects'
 import { SearchCommand } from '../SearchCommand'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/search')
 vi.mock('@/api/projects')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 // Project 1 is a group (has children); project 2 is a leaf.
 const index = [

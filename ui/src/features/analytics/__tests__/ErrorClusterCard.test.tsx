@@ -5,10 +5,8 @@ import { createTestQueryClient } from '@/test/render'
 import { ErrorClusterCard } from '../ErrorClusterCard'
 import * as analyticsApi from '@/api/analytics'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/analytics')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 describe('ErrorClusterCard', () => {
   it('lists failure messages with counts, truncating long ones to 80 characters', async () => {

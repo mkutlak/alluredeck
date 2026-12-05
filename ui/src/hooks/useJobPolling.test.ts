@@ -7,10 +7,8 @@ import type { JobData, JobStatus } from '@/types/api'
 import * as reportsApi from '@/api/reports'
 import { useJobPolling } from './useJobPolling'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/reports')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 function renderPolling(jobId: string | null) {
   const qc = createTestQueryClient()

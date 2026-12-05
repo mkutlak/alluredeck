@@ -9,14 +9,12 @@ import * as projectsApi from '@/api/projects'
 import { useAuthStore } from '@/store/auth'
 import { useUIStore } from '@/store/ui'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/reports')
 vi.mock('@/api/branches', () => ({
   fetchBranches: vi.fn().mockResolvedValue([]),
 }))
 vi.mock('@/api/projects')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 function makeReport(id: string, isLatest = false, passed = 10, total = 10) {
   return {

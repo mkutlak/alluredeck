@@ -9,11 +9,9 @@ import * as adminApi from '@/api/admin'
 import * as projectsApi from '@/api/projects'
 import type { AdminJobEntry, AdminResultsEntry, ProjectEntry } from '@/types/api'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/admin')
 vi.mock('@/api/projects')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 function renderPage({
   jobs = [],

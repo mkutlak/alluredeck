@@ -5,10 +5,8 @@ import { createTestQueryClient } from '@/test/render'
 import { DefectDetail } from '../DefectDetail'
 import type { DefectListRow, DefectTestRow } from '@/types/api'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/defects')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 import * as defectsApi from '@/api/defects'
 

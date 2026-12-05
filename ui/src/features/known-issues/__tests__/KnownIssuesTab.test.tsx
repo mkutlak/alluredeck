@@ -9,10 +9,8 @@ import * as kiApi from '@/api/known-issues'
 import { useAuthStore } from '@/store/auth'
 import type { KnownIssue } from '@/types/api'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/known-issues')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 function makeIssue(overrides: Partial<KnownIssue> = {}): KnownIssue {
   return {

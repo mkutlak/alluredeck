@@ -6,10 +6,8 @@ import { TestHistoryPage } from '../TestHistoryPage'
 import * as testHistoryApi from '@/api/test-history'
 import type { TestHistoryData, TestHistoryEntry } from '@/types/api'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/test-history')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 function entry(
   build_number: number,

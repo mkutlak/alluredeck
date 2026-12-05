@@ -2,11 +2,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
-import { mockApiClient } from '@/test/mocks/api-client'
 
 vi.mock('@/api/reports')
 vi.mock('@/components/ui/use-toast', () => ({ toast: vi.fn() }))
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 import { generateReport, getJobStatus, sendResultsMultipart } from '@/api/reports'
 import { toast } from '@/components/ui/use-toast'

@@ -3,15 +3,12 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createTestQueryClient } from '@/test/render'
-import { mockRecharts } from '@/test/mocks/recharts'
 import { LabelBreakdownCard } from '../LabelBreakdownCard'
 import * as analyticsApi from '@/api/analytics'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/analytics')
-mockApiClient()
-mockRecharts()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
+vi.mock('recharts', async () => (await import('@/test/mocks/recharts')).rechartsMock())
 
 function renderCard() {
   return render(

@@ -5,10 +5,8 @@ import { createTestQueryClient } from '@/test/render'
 import { LowPerformingCard } from '../LowPerformingCard'
 import * as reportsApi from '@/api/reports'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/reports')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 describe('LowPerformingCard', () => {
   it('renders slowest tests by default', async () => {

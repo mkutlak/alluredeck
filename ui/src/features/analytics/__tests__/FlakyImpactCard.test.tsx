@@ -7,10 +7,8 @@ import { FlakyImpactCard } from '../FlakyImpactCard'
 import type { FlakyImpact } from '@/types/api'
 import * as analyticsApi from '@/api/analytics'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/analytics')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 function makeFlakyImpact(overrides: Partial<FlakyImpact> = {}): FlakyImpact {
   return {

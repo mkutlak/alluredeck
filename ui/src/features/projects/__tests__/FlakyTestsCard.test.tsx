@@ -8,10 +8,7 @@ import { ApiError } from '@/api/client'
 import * as reportsApi from '@/api/reports'
 import type { StabilityData } from '@/types/api'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/reports')
-mockApiClient()
 
 function stability(flakyRetries: number[]): StabilityData {
   return {

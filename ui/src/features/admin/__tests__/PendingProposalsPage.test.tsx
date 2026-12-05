@@ -10,11 +10,9 @@ import * as systemApi from '@/api/system'
 import type { ConfigData } from '@/types/api'
 import type { DefectProposal, FlakyProposal, KnownIssueProposal } from '@/types/proposals'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/proposals')
 vi.mock('@/api/system')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 function renderPage() {
   return render(

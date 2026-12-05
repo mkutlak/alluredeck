@@ -51,12 +51,6 @@ updates:
       include: "scope"
     pull-request-branch-name:
       separator: "-"
-    ignore:
-      # Held at vitest 4 until allure-vitest supports vitest 5 — see "vitest-4-hold" in ui/package.json
-      - dependency-name: "vitest"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@vitest/*"
-        update-types: ["version-update:semver-major"]
     assignees:
       - mkutlak
 

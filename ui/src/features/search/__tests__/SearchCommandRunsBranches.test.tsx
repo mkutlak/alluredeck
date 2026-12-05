@@ -8,11 +8,9 @@ import * as projectsApi from '@/api/projects'
 import { SearchCommand } from '../SearchCommand'
 import type { SearchData } from '@/types/api'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/search')
 vi.mock('@/api/projects')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 const run = (pipeline_id: string, branch = 'main') => ({
   group_project_id: 10,

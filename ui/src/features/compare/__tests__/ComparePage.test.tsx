@@ -7,10 +7,8 @@ import { ComparePage } from '../ComparePage'
 import * as reportsApi from '@/api/reports'
 import type { CompareData, DiffCategory } from '@/types/api'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/reports')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 function diff(test_name: string, category: DiffCategory) {
   return {

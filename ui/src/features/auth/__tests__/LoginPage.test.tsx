@@ -7,13 +7,12 @@ import { createTestQueryClient } from '@/test/render'
 import { LoginPage } from '../LoginPage'
 import * as authApi from '@/api/auth'
 import * as systemApi from '@/api/system'
-import { mockApiClient } from '@/test/mocks/api-client'
 import { useAuthStore } from '@/store/auth'
 import type { ApiResponse, ConfigData } from '@/types/api'
 
 vi.mock('@/api/auth')
 vi.mock('@/api/system')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 const mockNavigate = vi.fn()
 vi.mock('react-router', async () => {

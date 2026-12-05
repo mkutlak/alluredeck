@@ -7,10 +7,8 @@ import { BranchSelector } from '../BranchSelector'
 import * as branchesApi from '@/api/branches'
 import type { Branch } from '@/types/api'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/branches')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 function branches(...names: string[]): Branch[] {
   return names.map((name, i) => ({

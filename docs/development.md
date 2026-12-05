@@ -394,7 +394,7 @@ Use `vi.mock('../api/...')` for module mocking or MSW handlers for HTTP mocking.
 - **Icons**: `lucide-react`
 - **Markdown**: `marked` + `dompurify` for safe HTML rendering; `shiki` for syntax highlighting
 - **Build Tool**: Vite 8
-- **Testing**: Vitest 4 + Testing Library (jsdom); `allure-vitest` reporter for Allure integration
+- **Testing**: Vitest 5 + Testing Library (jsdom); `allure-vitest` reporter for Allure integration
 - **Type Checking**: TypeScript in strict mode. `ui/package.json` installs two compilers: `typescript` is aliased to the TypeScript 6 compatibility shim (`@typescript/typescript6`), which keeps `typescript-eslint` working (it has no TypeScript 7 support yet), and `typescript7` is the native TypeScript 7 compiler. Both packages ship a `tsc` binary and `typecheck`/`build` call `tsc`, so check which one your install resolves with `cd ui && npx tsc --version` (an installed tree can resolve `node_modules/.bin/tsc` to the 6.x package pulled in by the shim)
 - **Linting**: ESLint 10 (flat config)
 - **Formatting**: Prettier with `prettier-plugin-tailwindcss`

@@ -7,12 +7,11 @@ import { createTestQueryClient } from '@/test/render'
 import { WebhooksPage } from '../WebhooksPage'
 import * as webhooksApi from '@/api/webhooks'
 import * as projectsApi from '@/api/projects'
-import { mockApiClient } from '@/test/mocks/api-client'
 import type { Webhook } from '@/types/api'
 
 vi.mock('@/api/webhooks')
 vi.mock('@/api/projects')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 function renderPage(webhooks: Webhook[] = [], search = '?project=1') {
   vi.mocked(webhooksApi.fetchWebhooks).mockResolvedValue(webhooks)

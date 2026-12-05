@@ -5,10 +5,8 @@ import { renderWithProviders } from '@/test/render'
 import { BuildDefectsView } from '../BuildDefectsView'
 import * as defectsApi from '@/api/defects'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/defects')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 function renderPage(buildId: string) {
   const router = createMemoryRouter(

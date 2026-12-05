@@ -7,10 +7,8 @@ import { MemoryRouter } from 'react-router'
 import { DefectRow } from '../DefectRow'
 import type { DefectListRow } from '@/types/api'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/defects')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 import * as defectsApi from '@/api/defects'
 

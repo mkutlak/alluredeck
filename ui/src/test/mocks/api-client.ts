@@ -1,28 +1,24 @@
 import { vi } from 'vitest'
 
 /**
- * Shared mock for @/api/client.
+ * Shared mock for @/api/client. This module is the replacement module.
  *
- * Call this at module scope in test files that import modules depending on
- * apiClient or extractErrorMessage:
+ * Put this line at module scope in test files that import modules depending
+ * on apiClient or extractErrorMessage (Vitest 5 rejects a vi.mock() that is
+ * nested in a helper function):
  *
- *   import { mockApiClient } from '@/test/mocks/api-client'
- *   mockApiClient()
+ *   vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
  *
- * The mock registers a vi.mock() factory that replaces apiClient with
- * jest-style spy functions covering all HTTP verbs used in the codebase.
- * extractErrorMessage mirrors the real implementation so error-path tests
- * remain meaningful without hitting the network.
+ * apiClient has jest-style spy functions covering all HTTP verbs used in the
+ * codebase. extractErrorMessage mirrors the real implementation so error-path
+ * tests remain meaningful without hitting the network.
  */
-export function mockApiClient(): void {
-  vi.mock('@/api/client', () => ({
-    apiClient: {
-      get: vi.fn(),
-      post: vi.fn(),
-      put: vi.fn(),
-      patch: vi.fn(),
-      delete: vi.fn(),
-    },
-    extractErrorMessage: (e: unknown) => (e instanceof Error ? e.message : String(e)),
-  }))
+export const apiClient = {
+  get: vi.fn(),
+  post: vi.fn(),
+  put: vi.fn(),
+  patch: vi.fn(),
+  delete: vi.fn(),
 }
+
+export const extractErrorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e))

@@ -6,10 +6,8 @@ import { ProjectDefectsView } from '../ProjectDefectsView'
 import * as defectsApi from '@/api/defects'
 import type { DefectProjectSummary } from '@/types/api'
 
-import { mockApiClient } from '@/test/mocks/api-client'
-
 vi.mock('@/api/defects')
-mockApiClient()
+vi.mock('@/api/client', () => import('@/test/mocks/api-client'))
 
 function makeSummary(overrides: Partial<DefectProjectSummary> = {}): DefectProjectSummary {
   return {

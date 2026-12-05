@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { mockRecharts } from '@/test/mocks/recharts'
 import { CategoryBreakdownChart } from '../CategoryBreakdownChart'
 
-mockRecharts()
+vi.mock('recharts', async () => (await import('@/test/mocks/recharts')).rechartsMock())
 
 describe('CategoryBreakdownChart', () => {
   it('lists each category with its total', () => {
