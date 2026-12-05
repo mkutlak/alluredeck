@@ -89,7 +89,7 @@ Still open:
 6. The Projects page count `3 projects` (see `Open failures`).
 7. One suggestion that was taken out again: a line in `.claude/rules/e2e-tests.md` that tells agents to use `createRun` and `deleteRun` for a pipeline run.
 8. Viewer pages (second opinion, 2026-12-05): six bands sit above the embedded trace and report viewers (top bar, breadcrumbs, project header, section tabs, return link, viewer toolbar), so the viewer starts about 340 px down. `main` had three bands. The spec asks for the header, the tabs and the return action there.
-9. Not provable by reading: where focus lands after a section is chosen in the mobile selector. Radix returns focus to the trigger in a timeout, and the navigation is a transition. It needs a browser check.
+9. Settled on 2026-12-05 in Chromium (320 px, touch): after a section is chosen in the mobile selector, by tap and by keyboard, focus is on the page heading, as with the desktop tabs.
 10. Small, new, not fixed: leaving Reorganize mode announces nothing (`DashboardHeader.tsx:46-52`); `?group=` on the Projects page is read once (no link in the app makes it); the breadcrumb `Artifacts / Attachments` repeats itself; the mobile section selector has an accessible name but no visible label.
 
 ## Parked minor findings
@@ -309,5 +309,6 @@ Martin chose them in a question dialog on 2026-12-04. BASE `c7f1c95`.
 - Test evidence after both: `mise run check` exit 0 (180 files, 1164 tests; coverage 78.21 / 77.71 / 72.52 / 79.5), `mise run ui:build` exit 0, `mise run e2e:test` 49 of 49 on a rebuilt `alluredeck-e2e` stack (the bundle in the container holds the placeholder). No baseline and no screenshot changed. The stack is removed.
 - Refuted: a group that cannot expand without `is_group` (the API sets `is_group` with children, `dashboard_handler.go:121`); a slug in `returnTo`; a decode mismatch between the registry and the router.
 - The same on `main`, so not from this branch: no focus after a search result on the same path; leaf routes of a parent project by URL; the expand button named by slug; the breadcrumb bar above the sidebar, which moves the sidebar down; the mobile report table that scrolls sideways with no cue; the runs feed without commit and test totals; the defect trend placeholder; the hash on the test history page; three columns on the Projects table; plain badges in search results; `active` badges in the primary colour.
-- New and open: points 8 to 10 under `Decisions waiting for Martin`.
-- Not done: no push, no merge.
+- Browser check of both focus paths, with a throwaway spec on the `alluredeck-e2e` stack (not kept): a suite chip on the runs feed lands focus on the suite heading on the first visit and on the cached revisit (focus log of the revisit: `h1` at 768 ms, `h2#suite-<id>-heading` at 769 ms); the mobile section selector leaves focus on the page heading.
+- New and open: points 8 and 10 under `Decisions waiting for Martin`.
+- Martin asked for the merge and the push on 2026-12-05, after this check.
