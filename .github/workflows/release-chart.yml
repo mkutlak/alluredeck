@@ -24,7 +24,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
 
       - name: Read chart version
         id: version
@@ -61,7 +61,7 @@ jobs:
 
       - name: Install oras
         if: steps.tag-check.outputs.exists == 'false'
-        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
 
       - name: Push ArtifactHub metadata
         if: steps.tag-check.outputs.exists == 'false'
